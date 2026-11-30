@@ -23,7 +23,7 @@ export function parseSavedWeek(raw: string | null): WeekPlan | null {
     const base = makeWeek(saved.options);
     if (saved.sessions.length !== base.sessions.length) return null;
     const sessions = base.sessions.map((session, index) => {
-      const incoming = saved.sessions[index] as { id?: unknown; items?: unknown };
+      const incoming = (saved.sessions as unknown[])[index] as { id?: unknown; items?: unknown };
       if (incoming?.id !== session.id || !Array.isArray(incoming.items) || incoming.items.length !== session.items.length) return session;
       const items = session.items.map((item, slot) => {
         const candidate = (incoming.items as Array<{ exerciseId?: unknown }>)[slot]?.exerciseId;
