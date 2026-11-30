@@ -1,0 +1,115 @@
+"use client";
+
+import { useState } from "react";
+import { availableExercises, exerciseById, kitLabels } from "@/lib/catalog";
+import { defaultOptions, makeWeek, swapMovement, totalSets } from "@/lib/plan";
+import type { DayCount, Equipment, Goal, Minutes, PlanOptions, WeekPlan } from "@/lib/types";
+
+const muscles = [
+  { id: "legs", label: "Lower body" },
+  { id: "push", label: "Push" },
+  { id: "pull", label: "Pull" },
+  { id: "core", label: "Core" }
+] as const;
+
+export default function TrainingStudio() {
+  const [week, setWeek] = useState<WeekPlan>(() => makeWeek(defaultOptions));
+  const [selectedId, setSelectedId] = useState("day-1");
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const options = week.options;
+  const session = week.sessions.find(item => item.id === selectedId) ?? week.sessions[0];
+  const detail = detailId ? exerciseById[detailId] : null;
+  const maxBalance = Math.max(...Object.values(week.muscleBalance));
+
+  function updateOptions(patch: Partial<PlanOptions>) {
+    const next = { ...options, ...patch };
+    setWeek(makeWeek(next));
+    setSelectedId("day-1");
+  }
+
+  return (
+    <section className="studio" id="planner" aria-labelledby="studio-title">
+      <div className="section-heading">
+        <div><p className="eyebrow">02 / THE PLANNER</p><h2 id="studio-title">Your week, by design.</h2></div>
+        <p>Start with your real schedule. The split adjusts around it, keeping the work balanced and the next session clear.</p>
+      </div>
+
+      <div className="studio-layout">
+        <aside className="control-panel" aria-label="Plan settings">
+          <div className="panel-head"><span>01 / TUNE THE WEEK</span><span className="panel-dot" aria-hidden="true" /></div>
+          <fieldset>
+            <legend>Training days</legend>
+            <p className="hint">How often can you train?</p>
+            <div className="segmented" aria-label="Training days">
+              {([3, 4, 5] as DayCount[]).map(n => <button type="button" key={n} className={options.days === n ? "active" : ""} aria-pressed={options.days === n} onClick={() => updateOptions({ days: n })}>{n} days</button>)}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Primary goal</legend>
+            <div className="choice-stack">
+              {([
+                { id: "build", title: "Build muscle", note: "Measured volume · controlled pace" },
+                { id: "strength", title: "Get stronger", note: "Heavier primary sets · more rest" }
+              ] as { id: Goal; title: string; note: string }[]).map(choice => (
+                <button type="button" className={"choice " + (options.goal === choice.id ? "active" : "")} aria-pressed={options.goal === choice.id} key={choice.id} onClick={() => updateOptions({ goal: choice.id })}>
+                  <span><strong>{choice.title}</strong><small>{choice.note}</small></span><span aria-hidden="true">{options.goal === choice.id ? "●" : "○"}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Equipment</legend>
+            <div className="segmented">
+              {([
+                { id: "essentials", label: "Essentials" },
+                { id: "full", label: "Full gym" }
+              ] as { id: Equipment; label: string }[]).map(choice => <button type="button" key={choice.id} className={options.equipment === choice.id ? "active" : ""} aria-pressed={options.equipment === choice.id} onClick={() => updateOptions({ equipment: choice.id })}>{choice.label}</button>)}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Time per session</legend>
+            <div className="segmented">
+              {([35, 50, 65] as Minutes[]).map(n => <button type="button" key={n} className={options.minutes === n ? "active" : ""} aria-pressed={options.minutes === n} onClick={() => updateOptions({ minutes: n })}>{n} min</button>)}
+            </div>
+          </fieldset>
+          <p className="control-note">Your plan is illustrative and remains on this device. Exercise selection is a starting point, not personal coaching.</p>
+        </aside>
+
+        <div className="week-board">
+          <div className="board-top"><span>02 / YOUR TRAINING WEEK</span><span>{week.sessions.length} SESSIONS · {totalSets(week)} WORK SETS</span></div>
+          <div className="week-rail" role="tablist" aria-label="Training sessions">
+            {week.sessions.map((item, index) => <button type="button" role="tab" aria-selected={session.id === item.id} aria-controls="session-panel" id={item.id + "-tab"} className={"day-tab " + (session.id === item.id ? "active" : "")} key={item.id} onClick={() => setSelectedId(item.id)}>
+              <span>{String(index + 1).padStart(2, "0")}</span><strong>{item.focus}</strong><small>{item.items.length} movements</small>
+            </button>)}
+          </div>
+          <article className="session-panel" id="session-panel" role="tabpanel" aria-labelledby={session.id + "-tab"}>
+            <div className="session-title"><div><span className="eyebrow">{session.label.toUpperCase()} / {session.estimatedMinutes} MIN</span><h3>{session.subtitle}.</h3></div><span className="session-count">{String(session.items.length).padStart(2, "0")} <small>MOVES</small></span></div>
+            <ol className="exercise-list">{session.items.map((item, index) => {
+              const exercise = exerciseById[item.exerciseId];
+              const used = new Set(session.items.map(entry => entry.exerciseId));
+              const hasAlternative = availableExercises(options, exercise.muscle).some(candidate => !used.has(candidate.id));
+              return <li key={index} className="exercise-row">
+                <span className="row-index">{String(index + 1).padStart(2, "0")}</span>
+                <div className="exercise-copy"><strong>{exercise.name}</strong><span>{kitLabels[exercise.kit]} · {exercise.muscle}</span></div>
+                <span className="dose">{item.sets} × {item.reps}<small>{item.restSeconds}s rest</small></span>
+                <div className="row-actions"><button type="button" onClick={() => setDetailId(exercise.id)} aria-label={"View " + exercise.name + " details"}>Details ↗</button><button type="button" disabled={!hasAlternative} onClick={() => setWeek(current => swapMovement(current, session.id, item.exerciseId))} aria-label={"Swap " + exercise.name}>Swap ↻</button></div>
+              </li>;
+            })}</ol>
+          </article>
+        </div>
+      </div>
+
+      <section className="balance" aria-labelledby="balance-title">
+        <div><p className="eyebrow">03 / THE BIG PICTURE</p><h2 id="balance-title">Work with balance.</h2><p>A quick view of weekly work sets by movement group. Change the split above and watch the mix respond.</p></div>
+        <div className="balance-bars">{muscles.map(muscle => <div className="balance-row" key={muscle.id}><span>{muscle.label}</span><div className="bar-track"><span style={{ width: `${Math.round(week.muscleBalance[muscle.id] / maxBalance * 100)}%` }} /></div><strong>{week.muscleBalance[muscle.id]} sets</strong></div>)}</div>
+      </section>
+
+      {detail && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDetailId(null); }}><div className="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+        <button type="button" className="close-button" onClick={() => setDetailId(null)} aria-label="Close exercise details">×</button>
+        <p className="eyebrow">MOVEMENT NOTES / {detail.muscle.toUpperCase()}</p><h2 id="detail-title">{detail.name}</h2><p>{detail.description}</p>
+        <dl><div><dt>Equipment</dt><dd>{kitLabels[detail.kit]}</dd></div><div><dt>Pattern</dt><dd>{detail.move}</dd></div></dl>
+        <h3>Keep in mind</h3><ul>{detail.cues.map(cue => <li key={cue}>{cue}</li>)}</ul>
+      </div></div>}
+    </section>
+  );
+}
