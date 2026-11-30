@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { availableExercises, exerciseById, kitLabels } from "@/lib/catalog";
-import { defaultOptions, makeWeek, swapMovement, totalSets } from "@/lib/plan";
+import { exerciseById, kitLabels } from "@/lib/catalog";
+import { availableExercises, defaultOptions, makeWeek, swapMovement, totalSets } from "@/lib/plan";
 import type { DayCount, Equipment, Goal, Minutes, PlanOptions, WeekPlan } from "@/lib/types";
 
 const muscles = [
