@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { exerciseById, kitLabels } from "@/lib/catalog";
 import { availableExercises, defaultOptions, makeWeek, swapMovement, totalSets } from "@/lib/plan";
 import type { DayCount, Equipment, Goal, Minutes, PlanOptions, WeekPlan } from "@/lib/types";
+import { parseSavedWeek, STORAGE_KEY } from "@/lib/storage";
 
 const muscles = [
   { id: "legs", label: "Lower body" },
@@ -16,6 +17,21 @@ export default function TrainingStudio() {
   const [week, setWeek] = useState<WeekPlan>(() => makeWeek(defaultOptions));
   const [selectedId, setSelectedId] = useState("day-1");
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = parseSavedWeek(window.localStorage.getItem(STORAGE_KEY));
+      if (saved) setWeek(saved);
+    } catch { /* Private browsing can block storage. */ }
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(week)); }
+    catch { /* The planner remains usable without storage. */ }
+  }, [ready, week]);
   const options = week.options;
   const session = week.sessions.find(item => item.id === selectedId) ?? week.sessions[0];
   const detail = detailId ? exerciseById[detailId] : null;
@@ -72,6 +88,7 @@ export default function TrainingStudio() {
               {([35, 50, 65] as Minutes[]).map(n => <button type="button" key={n} className={options.minutes === n ? "active" : ""} aria-pressed={options.minutes === n} onClick={() => updateOptions({ minutes: n })}>{n} min</button>)}
             </div>
           </fieldset>
+          <button type="button" className="reset-button" onClick={() => { setWeek(makeWeek(defaultOptions)); setSelectedId("day-1"); }}>Reset my week ↺</button>
           <p className="control-note">Your plan is illustrative and remains on this device. Exercise selection is a starting point, not personal coaching.</p>
         </aside>
 

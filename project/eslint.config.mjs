@@ -6,5 +6,6 @@ export default tseslint.config(
   { ignores: [".next/**", "out/**", "node_modules/**", "next-env.d.ts"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
-  { languageOptions: { globals: { ...globals.browser, ...globals.node } } }
+  { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
+  { files: ["tests/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } }
 );
