@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import SessionLedger from "@/components/SessionLedger";
 import { exerciseById, kitLabels } from "@/lib/catalog";
+import { sessionCsv, sessionProgress, updateLoggedSet } from "@/lib/log";
 import { availableExercises, defaultOptions, makeWeek, swapMovement, totalSets } from "@/lib/plan";
-import type { DayCount, Equipment, Goal, Minutes, PlanOptions, WeekPlan } from "@/lib/types";
+import type { DayCount, Equipment, Goal, Minutes, PlanOptions, SessionLog, WeekPlan } from "@/lib/types";
 import { parseSavedWeek, STORAGE_KEY } from "@/lib/storage";
 
 const muscles = [
@@ -17,6 +19,8 @@ export default function TrainingStudio() {
   const [week, setWeek] = useState<WeekPlan>(() => makeWeek(defaultOptions));
   const [selectedId, setSelectedId] = useState("day-1");
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [loggingId, setLoggingId] = useState<string | null>(null);
+  const [logs, setLogs] = useState<Record<string, SessionLog>>({});
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -34,6 +38,8 @@ export default function TrainingStudio() {
   }, [ready, week]);
   const options = week.options;
   const session = week.sessions.find(item => item.id === selectedId) ?? week.sessions[0];
+  const sessionLog = logs[session.id] ?? { sessionId: session.id, entries: {} };
+  const progress = sessionProgress(session, sessionLog);
   const detail = detailId ? exerciseById[detailId] : null;
   const maxBalance = Math.max(...Object.values(week.muscleBalance));
 
@@ -41,6 +47,20 @@ export default function TrainingStudio() {
     const next = { ...options, ...patch };
     setWeek(makeWeek(next));
     setSelectedId("day-1");
+    setLoggingId(null);
+    setLogs({});
+  }
+
+  function exportSession() {
+    const csv = sessionCsv(session, sessionLog);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `axis-form-${session.id}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -88,14 +108,14 @@ export default function TrainingStudio() {
               {([35, 50, 65] as Minutes[]).map(n => <button type="button" key={n} className={options.minutes === n ? "active" : ""} aria-pressed={options.minutes === n} onClick={() => updateOptions({ minutes: n })}>{n} min</button>)}
             </div>
           </fieldset>
-          <button type="button" className="reset-button" onClick={() => { setWeek(makeWeek(defaultOptions)); setSelectedId("day-1"); }}>Reset my week ↺</button>
+          <button type="button" className="reset-button" onClick={() => { setWeek(makeWeek(defaultOptions)); setSelectedId("day-1"); setLoggingId(null); setLogs({}); }}>Reset my week ↺</button>
           <p className="control-note">Your plan is illustrative and remains on this device. Exercise selection is a starting point, not personal coaching.</p>
         </aside>
 
         <div className="week-board">
           <div className="board-top"><span>02 / YOUR TRAINING WEEK</span><span>{week.sessions.length} SESSIONS · {totalSets(week)} WORK SETS</span></div>
           <div className="week-rail" role="tablist" aria-label="Training sessions">
-            {week.sessions.map((item, index) => <button type="button" role="tab" aria-selected={session.id === item.id} aria-controls="session-panel" id={item.id + "-tab"} className={"day-tab " + (session.id === item.id ? "active" : "")} key={item.id} onClick={() => setSelectedId(item.id)}>
+            {week.sessions.map((item, index) => <button type="button" role="tab" aria-selected={session.id === item.id} aria-controls="session-panel" id={item.id + "-tab"} className={"day-tab " + (session.id === item.id ? "active" : "")} key={item.id} onClick={() => { setSelectedId(item.id); setLoggingId(null); }}>
               <span>{String(index + 1).padStart(2, "0")}</span><strong>{item.focus}</strong><small>{item.items.length} movements</small>
             </button>)}
           </div>
@@ -112,6 +132,8 @@ export default function TrainingStudio() {
                 <div className="row-actions"><button type="button" onClick={() => setDetailId(exercise.id)} aria-label={"View " + exercise.name + " details"}>Details ↗</button><button type="button" disabled={!hasAlternative} onClick={() => setWeek(current => swapMovement(current, session.id, item.exerciseId))} aria-label={"Swap " + exercise.name}>Swap ↻</button></div>
               </li>;
             })}</ol>
+            <div className="session-toolbar"><div><strong>Make the plan yours.</strong><p>Track each set in your private browser log, or save a session CSV.</p></div><button type="button" aria-expanded={loggingId === session.id} aria-controls="session-ledger" onClick={() => setLoggingId(current => current === session.id ? null : session.id)}>{loggingId === session.id ? "Hide log ↑" : progress.done ? `Continue log · ${progress.done}/${progress.total} →` : "Log this session →"}</button></div>
+            {loggingId === session.id && <div id="session-ledger"><SessionLedger session={session} log={sessionLog} onChange={entry => setLogs(current => ({ ...current, [session.id]: updateLoggedSet(current[session.id] ?? { sessionId: session.id, entries: {} }, entry) }))} onExport={exportSession} onClose={() => setLoggingId(null)} /></div>}
           </article>
         </div>
       </div>
