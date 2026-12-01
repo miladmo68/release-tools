@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SessionLedger from "@/components/SessionLedger";
 import { exerciseById, kitLabels } from "@/lib/catalog";
 import { sessionCsv, sessionProgress, updateLoggedSet } from "@/lib/log";
@@ -22,6 +22,7 @@ export default function TrainingStudio() {
   const [loggingId, setLoggingId] = useState<string | null>(null);
   const [logs, setLogs] = useState<Record<string, SessionLog>>({});
   const [ready, setReady] = useState(false);
+  const detailDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     try {
@@ -49,6 +50,28 @@ export default function TrainingStudio() {
   const progress = sessionProgress(session, sessionLog);
   const detail = detailId ? exerciseById[detailId] : null;
   const maxBalance = Math.max(...Object.values(week.muscleBalance));
+
+  useEffect(() => {
+    const dialog = detailDialog.current;
+    if (!dialog) return;
+    if (detail && !dialog.open) dialog.showModal();
+    if (!detail && dialog.open) dialog.close();
+  }, [detail]);
+
+  function navigateTabs(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    const count = week.sessions.length;
+    let next = index;
+    if (event.key === "ArrowRight") next = (index + 1) % count;
+    else if (event.key === "ArrowLeft") next = (index + count - 1) % count;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = count - 1;
+    else return;
+    event.preventDefault();
+    const id = week.sessions[next].id;
+    setSelectedId(id);
+    setLoggingId(null);
+    document.getElementById(id + "-tab")?.focus();
+  }
 
   function updateOptions(patch: Partial<PlanOptions>) {
     const next = { ...options, ...patch };
@@ -122,7 +145,7 @@ export default function TrainingStudio() {
         <div className="week-board">
           <div className="board-top"><span>02 / YOUR TRAINING WEEK</span><span>{week.sessions.length} SESSIONS · {totalSets(week)} WORK SETS</span></div>
           <div className="week-rail" role="tablist" aria-label="Training sessions">
-            {week.sessions.map((item, index) => <button type="button" role="tab" aria-selected={session.id === item.id} aria-controls="session-panel" id={item.id + "-tab"} className={"day-tab " + (session.id === item.id ? "active" : "")} key={item.id} onClick={() => { setSelectedId(item.id); setLoggingId(null); }}>
+            {week.sessions.map((item, index) => <button type="button" role="tab" aria-selected={session.id === item.id} aria-controls="session-panel" id={item.id + "-tab"} tabIndex={session.id === item.id ? 0 : -1} onKeyDown={event => navigateTabs(event, index)} className={"day-tab " + (session.id === item.id ? "active" : "")} key={item.id} onClick={() => { setSelectedId(item.id); setLoggingId(null); }}>
               <span>{String(index + 1).padStart(2, "0")}</span><strong>{item.focus}</strong><small>{item.items.length} movements</small>
             </button>)}
           </div>
@@ -150,12 +173,12 @@ export default function TrainingStudio() {
         <div className="balance-bars">{muscles.map(muscle => <div className="balance-row" key={muscle.id}><span>{muscle.label}</span><div className="bar-track"><span style={{ width: `${Math.round(week.muscleBalance[muscle.id] / maxBalance * 100)}%` }} /></div><strong>{week.muscleBalance[muscle.id]} sets</strong></div>)}</div>
       </section>
 
-      {detail && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setDetailId(null); }}><div className="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
-        <button type="button" className="close-button" onClick={() => setDetailId(null)} aria-label="Close exercise details">×</button>
-        <p className="eyebrow">MOVEMENT NOTES / {detail.muscle.toUpperCase()}</p><h2 id="detail-title">{detail.name}</h2><p>{detail.description}</p>
-        <dl><div><dt>Equipment</dt><dd>{kitLabels[detail.kit]}</dd></div><div><dt>Pattern</dt><dd>{detail.move}</dd></div></dl>
-        <h3>Keep in mind</h3><ul>{detail.cues.map(cue => <li key={cue}>{cue}</li>)}</ul>
-      </div></div>}
+      <dialog ref={detailDialog} className="detail-panel" aria-labelledby="detail-title" onClose={() => setDetailId(null)} onClick={event => { if (event.target === event.currentTarget) { const box = event.currentTarget.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) setDetailId(null); } }}>
+        {detail && <><button type="button" className="close-button" onClick={() => setDetailId(null)} aria-label="Close exercise details">×</button>
+          <p className="eyebrow">MOVEMENT NOTES / {detail.muscle.toUpperCase()}</p><h2 id="detail-title">{detail.name}</h2><p>{detail.description}</p>
+          <dl><div><dt>Equipment</dt><dd>{kitLabels[detail.kit]}</dd></div><div><dt>Pattern</dt><dd>{detail.move}</dd></div></dl>
+          <h3>Keep in mind</h3><ul>{detail.cues.map(cue => <li key={cue}>{cue}</li>)}</ul></>}
+      </dialog>
     </section>
   );
 }
