@@ -6,7 +6,7 @@ import { exerciseById, kitLabels } from "@/lib/catalog";
 import { sessionCsv, sessionProgress, updateLoggedSet } from "@/lib/log";
 import { availableExercises, defaultOptions, makeWeek, swapMovement, totalSets } from "@/lib/plan";
 import type { DayCount, Equipment, Goal, Minutes, PlanOptions, SessionLog, WeekPlan } from "@/lib/types";
-import { parseSavedWeek, STORAGE_KEY } from "@/lib/storage";
+import { LOG_STORAGE_KEY, parseSavedWeek, parseSessionLogs, STORAGE_KEY } from "@/lib/storage";
 
 const muscles = [
   { id: "legs", label: "Lower body" },
@@ -26,7 +26,9 @@ export default function TrainingStudio() {
   useEffect(() => {
     try {
       const saved = parseSavedWeek(window.localStorage.getItem(STORAGE_KEY));
-      if (saved) setWeek(saved);
+      const restored = saved ?? makeWeek(defaultOptions);
+      setWeek(restored);
+      setLogs(parseSessionLogs(window.localStorage.getItem(LOG_STORAGE_KEY), restored));
     } catch { /* Private browsing can block storage. */ }
     setReady(true);
   }, []);
@@ -36,6 +38,11 @@ export default function TrainingStudio() {
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(week)); }
     catch { /* The planner remains usable without storage. */ }
   }, [ready, week]);
+  useEffect(() => {
+    if (!ready) return;
+    try { window.localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logs)); }
+    catch { /* Set logging remains usable without storage. */ }
+  }, [ready, logs]);
   const options = week.options;
   const session = week.sessions.find(item => item.id === selectedId) ?? week.sessions[0];
   const sessionLog = logs[session.id] ?? { sessionId: session.id, entries: {} };

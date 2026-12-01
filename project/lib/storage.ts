@@ -1,8 +1,41 @@
 import { exerciseById } from "./catalog";
 import { availableExercises, makeWeek } from "./plan";
-import type { PlanOptions, WeekPlan } from "./types";
+import { setKey } from "./log";
+import type { LoggedSet, PlanOptions, SessionLog, WeekPlan } from "./types";
 
 export const STORAGE_KEY = "axis-form-training-week-v1";
+export const LOG_STORAGE_KEY = "axis-form-training-log-v1";
+
+export function parseSessionLogs(raw: string | null, week: WeekPlan): Record<string, SessionLog> {
+  if (!raw) return {};
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+    const saved = data as Record<string, unknown>;
+    const logs: Record<string, SessionLog> = {};
+    for (const session of week.sessions) {
+      const value = saved[session.id];
+      if (!value || typeof value !== "object") continue;
+      const candidate = value as Partial<SessionLog>;
+      if (candidate.sessionId !== session.id || !candidate.entries || typeof candidate.entries !== "object") continue;
+      const entries: Record<string, LoggedSet> = {};
+      for (const item of session.items) {
+        for (let number = 1; number <= item.sets; number++) {
+          const key = setKey(item.exerciseId, number);
+          const entry = candidate.entries[key];
+          if (entry?.key !== key || entry.exerciseId !== item.exerciseId || entry.setNumber !== number ||
+              !Number.isInteger(entry.reps) || entry.reps < 0 || entry.reps > 100 ||
+              !Number.isFinite(entry.loadKg) || entry.loadKg < 0 || entry.loadKg > 500 || typeof entry.done !== "boolean") continue;
+          entries[key] = entry;
+        }
+      }
+      logs[session.id] = { sessionId: session.id, entries };
+    }
+    return logs;
+  } catch {
+    return {};
+  }
+}
 
 function validOptions(value: unknown): value is PlanOptions {
   if (!value || typeof value !== "object") return false;
