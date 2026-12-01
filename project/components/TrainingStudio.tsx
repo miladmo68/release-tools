@@ -75,10 +75,31 @@ export default function TrainingStudio() {
 
   function updateOptions(patch: Partial<PlanOptions>) {
     const next = { ...options, ...patch };
+    if (Object.keys(patch).every(key => options[key as keyof PlanOptions] === next[key as keyof PlanOptions])) return;
+    if (Object.values(logs).some(log => Object.keys(log.entries).length) && !window.confirm("Changing your plan clears its training log. Continue?")) return;
     setWeek(makeWeek(next));
     setSelectedId("day-1");
     setLoggingId(null);
     setLogs({});
+  }
+
+  function resetWeek() {
+    if (Object.values(logs).some(log => Object.keys(log.entries).length) && !window.confirm("Resetting your week clears its training log. Continue?")) return;
+    setWeek(makeWeek(defaultOptions));
+    setSelectedId("day-1");
+    setLoggingId(null);
+    setLogs({});
+  }
+
+  function swapExercise(exerciseId: string) {
+    const previous = logs[session.id];
+    const affected = Object.values(previous?.entries ?? {}).some(entry => entry.exerciseId === exerciseId);
+    if (affected && !window.confirm("Swapping this movement clears its logged sets. Continue?")) return;
+    setWeek(current => swapMovement(current, session.id, exerciseId));
+    if (affected) setLogs(current => {
+      const entries = Object.fromEntries(Object.entries(current[session.id]?.entries ?? {}).filter(([, entry]) => entry.exerciseId !== exerciseId));
+      return { ...current, [session.id]: { sessionId: session.id, entries } };
+    });
   }
 
   function exportSession() {
@@ -138,7 +159,7 @@ export default function TrainingStudio() {
               {([35, 50, 65] as Minutes[]).map(n => <button type="button" key={n} className={options.minutes === n ? "active" : ""} aria-pressed={options.minutes === n} onClick={() => updateOptions({ minutes: n })}>{n} min</button>)}
             </div>
           </fieldset>
-          <button type="button" className="reset-button" onClick={() => { setWeek(makeWeek(defaultOptions)); setSelectedId("day-1"); setLoggingId(null); setLogs({}); }}>Reset my week ↺</button>
+          <button type="button" className="reset-button" onClick={resetWeek}>Reset my week ↺</button>
           <p className="control-note">Your plan is illustrative and remains on this device. Exercise selection is a starting point, not personal coaching.</p>
         </aside>
 
@@ -159,7 +180,7 @@ export default function TrainingStudio() {
                 <span className="row-index">{String(index + 1).padStart(2, "0")}</span>
                 <div className="exercise-copy"><strong>{exercise.name}</strong><span>{kitLabels[exercise.kit]} · {exercise.muscle}</span></div>
                 <span className="dose">{item.sets} × {item.reps}<small>{item.restSeconds}s rest</small></span>
-                <div className="row-actions"><button type="button" onClick={() => setDetailId(exercise.id)} aria-label={"View " + exercise.name + " details"}>Details ↗</button><button type="button" disabled={!hasAlternative} onClick={() => setWeek(current => swapMovement(current, session.id, item.exerciseId))} aria-label={"Swap " + exercise.name}>Swap ↻</button></div>
+                <div className="row-actions"><button type="button" onClick={() => setDetailId(exercise.id)} aria-label={"View " + exercise.name + " details"}>Details ↗</button><button type="button" disabled={!hasAlternative} onClick={() => swapExercise(item.exerciseId)} aria-label={"Swap " + exercise.name}>Swap ↻</button></div>
               </li>;
             })}</ol>
             <div className="session-toolbar"><div><strong>Make the plan yours.</strong><p>Track each set in your private browser log, or save a session CSV.</p></div><button type="button" aria-expanded={loggingId === session.id} aria-controls="session-ledger" onClick={() => setLoggingId(current => current === session.id ? null : session.id)}>{loggingId === session.id ? "Hide log ↑" : progress.done ? `Continue log · ${progress.done}/${progress.total} →` : "Log this session →"}</button></div>
