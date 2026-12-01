@@ -45,8 +45,15 @@ export interface WeekPlan {
 }
 
 export interface LoggedSet {
+  key: string;
   exerciseId: string;
+  setNumber: number;
   reps: number;
   loadKg: number;
   done: boolean;
+}
+
+export interface SessionLog {
+  sessionId: string;
+  entries: Record<string, LoggedSet>;
 }

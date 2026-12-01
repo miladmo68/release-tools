@@ -7,7 +7,7 @@
     "build": "next build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --target ES2022 --module commonjs --lib es2022,dom --outDir .test-dist --skipLibCheck --esModuleInterop lib/types.ts lib/catalog.ts lib/plan.ts lib/storage.ts && node --test tests/*.test.cjs",
+    "test": "tsc --target ES2022 --module commonjs --lib es2022,dom --outDir .test-dist --skipLibCheck --esModuleInterop lib/types.ts lib/catalog.ts lib/plan.ts lib/storage.ts lib/log.ts && node --test tests/*.test.cjs",
     "validate": "npm run lint && npm run typecheck && npm test && npm run build",
     "qa:browser": "node tests/browser.mjs"
   },
