@@ -21,6 +21,7 @@ export default function SessionLedger({ session, log, onChange, onExport, onClos
     </div>
     <p className="ledger-intro">Record reps and optional load, then tick each completed set. This illustrative log stays in this browser.</p>
     <div className="ledger-progress" role="status" aria-live="polite"><span>{done} of {total} sets recorded</span><div aria-hidden="true"><span style={{ width: `${total ? done / total * 100 : 0}%` }} /></div></div>
+    {total > 0 && done === total && <p className="ledger-complete" role="status">Session complete. Your set notes are saved in this browser.</p>}
     {session.items.map(item => {
       const exercise = exerciseById[item.exerciseId];
       const rows = sessionSets({ ...session, items: [item] }, log);

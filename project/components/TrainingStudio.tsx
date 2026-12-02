@@ -166,9 +166,12 @@ export default function TrainingStudio() {
         <div className="week-board">
           <div className="board-top"><span>02 / YOUR TRAINING WEEK</span><span>{week.sessions.length} SESSIONS · {totalSets(week)} WORK SETS</span></div>
           <div className="week-rail" role="tablist" aria-label="Training sessions">
-            {week.sessions.map((item, index) => <button type="button" role="tab" aria-selected={session.id === item.id} aria-controls="session-panel" id={item.id + "-tab"} tabIndex={session.id === item.id ? 0 : -1} onKeyDown={event => navigateTabs(event, index)} className={"day-tab " + (session.id === item.id ? "active" : "")} key={item.id} onClick={() => { setSelectedId(item.id); setLoggingId(null); }}>
-              <span>{String(index + 1).padStart(2, "0")}</span><strong>{item.focus}</strong><small>{item.items.length} movements</small>
-            </button>)}
+            {week.sessions.map((item, index) => {
+              const recorded = sessionProgress(item, logs[item.id]);
+              return <button type="button" role="tab" aria-selected={session.id === item.id} aria-controls="session-panel" id={item.id + "-tab"} tabIndex={session.id === item.id ? 0 : -1} onKeyDown={event => navigateTabs(event, index)} className={"day-tab " + (session.id === item.id ? "active" : "")} key={item.id} onClick={() => { setSelectedId(item.id); setLoggingId(null); }}>
+                <span>{String(index + 1).padStart(2, "0")}</span><strong>{item.focus}</strong><small>{recorded.done ? `${recorded.done}/${recorded.total} sets recorded` : `${item.items.length} movements`}</small>
+              </button>;
+            })}
           </div>
           <article className="session-panel" id="session-panel" role="tabpanel" aria-labelledby={session.id + "-tab"}>
             <div className="session-title"><div><span className="eyebrow">{session.label.toUpperCase()} / {session.estimatedMinutes} MIN</span><h3>{session.subtitle}.</h3></div><span className="session-count">{String(session.items.length).padStart(2, "0")} <small>MOVES</small></span></div>
