@@ -89,11 +89,18 @@ async function check(width, height, name) {
   assert.equal(errors.length, 0, errors.join("; "));
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(overflow <= 1, `${name}: ${overflow}px horizontal overflow`);
+  if (name === "mobile") {
+    const targets = await page.locator(".row-actions button:not(:disabled), .segmented button, .session-toolbar button").evaluateAll(buttons => buttons.map(button => Math.round(button.getBoundingClientRect().height)));
+    assert.ok(targets.every(size => size >= 44), `Mobile touch target below 44px: ${targets.join(", ")}`);
+  }
 
   await page.evaluate(() => localStorage.clear());
   await page.goto(`${origin}${base}/`, { waitUntil: "networkidle" });
   await mkdir(join(process.cwd(), "public", "screenshots"), { recursive: true });
   if (name === "desktop") await page.setViewportSize({ width, height: 1060 });
+  await page.evaluate(target => document.querySelector(target)?.scrollIntoView({ block: "start", behavior: "instant" }), name === "desktop" ? "#planner" : ".week-board");
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => document.activeElement?.blur());
   await page.screenshot({ path: join(process.cwd(), "public", "screenshots", `${name}.png`) });
   console.log(`${name} ${width}x${height}: navigation, options, keyboard tabs, movement details/swap, session logging, CSV, persistence, reset, images, fonts and overflow passed`);
   await context.close();
