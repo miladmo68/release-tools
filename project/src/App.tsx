@@ -1,4 +1,5 @@
 import { destinations } from './data';
+import RouteStudio from './RouteStudio';
 
 const img = (name: string) => `${import.meta.env.BASE_URL}${name.replace(/^\//, '')}`;
 
@@ -31,7 +32,7 @@ export default function App() {
           </article>)}
         </div>
       </section>
-      <section className="journey section-shell" id="journey" aria-labelledby="journey-title"><div className="section-heading"><div><span className="section-kicker">THE ROUTE STUDIO</span><h2 id="journey-title">The journey <em>is yours.</em></h2></div><p>Move at your own pace. Add a landscape, linger a little longer, or take the quieter road.</p></div></section>
+      <section className="journey section-shell" id="journey" aria-labelledby="journey-title"><div className="section-heading"><div><span className="section-kicker">THE ROUTE STUDIO</span><h2 id="journey-title">The journey <em>is yours.</em></h2></div><p>Move at your own pace. Add a landscape, linger a little longer, or take the quieter road.</p></div><RouteStudio/></section>
       <section className="closing" aria-labelledby="closing-title"><img src={img('/images/ring-road.jpg')} alt="A winding road along Iceland's coast" loading="lazy"/><div><span className="section-kicker">THE DRIFTLINE WAY</span><h2 id="closing-title">Leave space for the <em>unexpected.</em></h2><p>A great itinerary has structure without being rigid. Keep the moments that matter and leave room for a detour.</p><a href="#journey">Return to your route <span aria-hidden="true">↑</span></a></div></section>
     </main>
     <footer><span>DRIFTLINE JOURNEYS © 2026</span><p>Fictional studio and illustrative routes. No trip is booked or quoted by this demo.</p><a href="#top">Back to top ↑</a></footer>
