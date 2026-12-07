@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addStop, isValidRoute, moveStop, removeStop, setNights, summarizeRoute } from '../src/route.js';
+
+const catalog = new Map([
+  { id: 'reykjavik', latitude: 64.14, longitude: -21.94, nightly: 200, suggestedNights: 2 },
+  { id: 'vik', latitude: 63.42, longitude: -19.01, nightly: 250, suggestedNights: 1 },
+  { id: 'vestrahorn', latitude: 64.27, longitude: -14.97, nightly: 300, suggestedNights: 2 },
+].map((stop) => [stop.id, stop]));
+const initial = [{ id: 'reykjavik', nights: 2 }, { id: 'vik', nights: 1 }];
+
+test('route must start in Reykjavík and use unique known stops', () => {
+  assert.equal(isValidRoute(initial, catalog), true);
+  assert.equal(isValidRoute([{ id: 'vik', nights: 1 }], catalog), false);
+  assert.equal(isValidRoute([...initial, initial[1]], catalog), false);
+  assert.equal(isValidRoute([{ id: 'reykjavik', nights: 5 }], catalog), false);
+});
+
+test('adding a stop uses its suggested stay and ignores duplicates', () => {
+  const added = addStop(initial, 'vestrahorn', catalog);
+  assert.equal(added[2].nights, 2);
+  assert.equal(addStop(added, 'vik', catalog), added);
+});
+
+test('fixed arrival cannot move or be removed', () => {
+  assert.equal(moveStop(initial, 'reykjavik', 1, catalog), initial);
+  assert.equal(removeStop(initial, 'reykjavik', catalog), initial);
+});
+
+test('moving and adjusting nights preserve valid structure', () => {
+  const added = addStop(initial, 'vestrahorn', catalog);
+  assert.deepEqual(moveStop(added, 'vestrahorn', -1, catalog).map((s) => s.id), ['reykjavik', 'vestrahorn', 'vik']);
+  assert.equal(setNights(added, 'vik', 3, catalog)[1].nights, 3);
+  assert.equal(setNights(added, 'vik', 0, catalog), added);
+});
+
+test('summary totals nights, stay guide and straight-line span', () => {
+  const result = summarizeRoute(initial, catalog);
+  assert.equal(result.nights, 3);
+  assert.equal(result.estimatedStay, 650);
+  assert.equal(result.legs.length, 1);
+  assert.ok(result.indicativeKm > 100);
+});
