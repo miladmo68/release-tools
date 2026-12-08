@@ -13,7 +13,7 @@ function loadRoute(): RouteStop[] {
   } catch { return initialRoute; }
 }
 
-export default function RouteStudio() {
+export default function RouteStudio({ requestedStop }: { requestedStop: { id: string; sequence: number } | null }) {
   const [route, setRoute] = useState<RouteStop[]>(loadRoute);
   const [activeId, setActiveId] = useState(initialRoute[0].id);
   const [status, setStatus] = useState('');
@@ -27,6 +27,16 @@ export default function RouteStudio() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(route)); }
     catch { /* The route remains usable in this tab. */ }
   }, [route]);
+
+  useEffect(() => {
+    if (!requestedStop) return;
+    const destination = destinationById.get(requestedStop.id);
+    if (!destination) return;
+    setActiveId(requestedStop.id);
+    const next = addStop(route, requestedStop.id, destinationById);
+    setRoute(next);
+    setStatus(next === route ? route.some((item) => item.id === requestedStop.id) ? `${destination.name} is already in your route.` : 'Your route is full. Remove a stop before adding another.' : `${destination.name} added to your route.`);
+  }, [requestedStop]);
 
   function change(next: RouteStop[], message: string) {
     if (next === route) return;
