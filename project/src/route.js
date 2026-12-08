@@ -60,3 +60,19 @@ export function summarizeRoute(route, catalog) {
     legs,
   };
 }
+
+export function serializeRoute(route, catalog) {
+  if (!isValidRoute(route, catalog)) throw new Error('Invalid journey route');
+  return JSON.stringify({ format: 'driftline-route', version: 1, route }, null, 2);
+}
+
+export function parseRouteFile(text, catalog) {
+  if (typeof text !== 'string' || text.length > 16_384) throw new Error('Choose a valid route file under 16 KB.');
+  let value;
+  try { value = JSON.parse(text); }
+  catch { throw new Error('This file is not valid JSON.'); }
+  if (value?.format !== 'driftline-route' || value.version !== 1 || !isValidRoute(value.route, catalog)) {
+    throw new Error('This file does not contain a valid Driftline route.');
+  }
+  return value.route.map((stop) => ({ id: stop.id, nights: stop.nights }));
+}

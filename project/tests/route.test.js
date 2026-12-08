@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addStop, isValidRoute, moveStop, removeStop, setNights, summarizeRoute } from '../src/route.js';
+import { addStop, isValidRoute, moveStop, parseRouteFile, removeStop, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
 
 const catalog = new Map([
   { id: 'reykjavik', latitude: 64.14, longitude: -21.94, nightly: 200, suggestedNights: 2 },
@@ -40,4 +40,17 @@ test('summary totals nights, stay guide and straight-line span', () => {
   assert.equal(result.estimatedStay, 650);
   assert.equal(result.legs.length, 1);
   assert.ok(result.indicativeKm > 100);
+});
+
+test('route backup round-trips and strips untrusted extra data', () => {
+  const text = serializeRoute(initial, catalog);
+  assert.deepEqual(parseRouteFile(text, catalog), initial);
+  const tampered = JSON.stringify({ format: 'driftline-route', version: 1, route: [{ id: 'reykjavik', nights: 1, secret: 'ignored' }] });
+  assert.deepEqual(parseRouteFile(tampered, catalog), [{ id: 'reykjavik', nights: 1 }]);
+});
+
+test('route backup rejects malformed, unknown and oversized files', () => {
+  assert.throws(() => parseRouteFile('{', catalog), /JSON/);
+  assert.throws(() => parseRouteFile(JSON.stringify({ format: 'driftline-route', version: 1, route: [{ id: 'missing', nights: 1 }] }), catalog), /valid Driftline/);
+  assert.throws(() => parseRouteFile(' '.repeat(16_385), catalog), /16 KB/);
 });
