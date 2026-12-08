@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addStop, isValidRoute, moveStop, parseRouteFile, removeStop, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
+import { addStop, buildTimeline, isValidRoute, moveStop, parseRouteFile, removeStop, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
 
 const catalog = new Map([
   { id: 'reykjavik', latitude: 64.14, longitude: -21.94, nightly: 200, suggestedNights: 2 },
@@ -53,4 +53,13 @@ test('route backup rejects malformed, unknown and oversized files', () => {
   assert.throws(() => parseRouteFile('{', catalog), /JSON/);
   assert.throws(() => parseRouteFile(JSON.stringify({ format: 'driftline-route', version: 1, route: [{ id: 'missing', nights: 1 }] }), catalog), /valid Driftline/);
   assert.throws(() => parseRouteFile(' '.repeat(16_385), catalog), /16 KB/);
+});
+
+test('timeline respects order, nights and incoming legs', () => {
+  const route = [...initial, { id: 'vestrahorn', nights: 2 }];
+  const timeline = buildTimeline(route, catalog);
+  assert.deepEqual(timeline.map(({ startDay, endDay }) => [startDay, endDay]), [[1, 2], [3, 3], [4, 5]]);
+  assert.equal(timeline[0].incomingKm, 0);
+  assert.ok(timeline[2].incomingKm > timeline[1].incomingKm);
+  assert.equal(timeline.at(-1).endDay, summarizeRoute(route, catalog).nights);
 });

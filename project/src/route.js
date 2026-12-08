@@ -76,3 +76,20 @@ export function parseRouteFile(text, catalog) {
   }
   return value.route.map((stop) => ({ id: stop.id, nights: stop.nights }));
 }
+
+export function buildTimeline(route, catalog) {
+  const summary = summarizeRoute(route, catalog);
+  let nextDay = 1;
+  return route.map((stop, index) => {
+    const startDay = nextDay;
+    nextDay += stop.nights;
+    return {
+      id: stop.id,
+      name: catalog.get(stop.id).name,
+      startDay,
+      endDay: nextDay - 1,
+      nights: stop.nights,
+      incomingKm: index === 0 ? 0 : summary.legs[index - 1].km,
+    };
+  });
+}

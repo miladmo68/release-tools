@@ -8,3 +8,4 @@ export function setNights(route: RouteStop[], id: string, nights: number, catalo
 export function summarizeRoute(route: RouteStop[], catalog: Catalog): RouteSummary & { legs: RouteLeg[] };
 export function serializeRoute(route: RouteStop[], catalog: Catalog): string;
 export function parseRouteFile(text: string, catalog: Catalog): RouteStop[];
+export function buildTimeline(route: RouteStop[], catalog: Catalog): { id: string; name: string; startDay: number; endDay: number; nights: number; incomingKm: number }[];
