@@ -23,6 +23,6 @@ export default function RouteTrace({ route }: { route: RouteStop[] }) {
       <text x="753" y="320" fill="#adbea8" fontSize="11" letterSpacing="2">ATLANTIC →</text>
       {points.length > 1 && <polyline points={points.map(({ x, y }) => `${x},${y}`).join(' ')} fill="none" stroke="#c9d18a" strokeWidth="2.5" strokeDasharray="7 6"/>}
       {points.map(({ x, y }, index) => <g key={route[index].id}><circle cx={x} cy={y} r="12" fill="#172923" stroke="#c9d18a" strokeWidth="2"/><circle cx={x} cy={y} r="3" fill="#c9d18a"/><text x={x + 18} y={y - 11} fill="#f5f2ea" fontSize="12" fontWeight="600">{String(index + 1).padStart(2, '0')} {destinationById.get(route[index].id)!.name}</text></g>)}
-    </svg></div>
+    </svg></div><p className="trace-hint">Swipe to follow the trace →</p>
   </section>;
 }

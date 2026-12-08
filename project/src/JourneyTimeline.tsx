@@ -9,7 +9,7 @@ export default function JourneyTimeline({ route, activeId, onSelect }: { route: 
     <ol className="timeline-list">
       {timeline.map((chapter, index) => <li key={chapter.id}>
         <button type="button" className={activeId === chapter.id ? 'timeline-card current' : 'timeline-card'} onClick={() => onSelect(chapter.id)} aria-label={`View ${chapter.name}, ${chapter.nights} nights, days ${chapter.startDay} to ${chapter.endDay}`}>
-          <span className="timeline-number">{String(index + 1).padStart(2, '0')} <span aria-hidden="true">↗</span></span>
+          <span className="timeline-number">{String(index + 1).padStart(2, '0')} <span aria-hidden="true">→</span></span>
           <strong>{chapter.name}</strong>
           <span>DAY {String(chapter.startDay).padStart(2, '0')}{chapter.startDay === chapter.endDay ? '' : `—${String(chapter.endDay).padStart(2, '0')}`} · {chapter.nights} {chapter.nights === 1 ? 'NIGHT' : 'NIGHTS'}</span>
           <small>{index === 0 ? 'The arrival' : `${chapter.incomingKm} km map span from previous stop`}</small>
