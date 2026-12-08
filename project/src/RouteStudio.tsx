@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { destinationById, destinations, initialRoute } from './data';
-import { addStop, isValidRoute, moveStop, removeStop, setNights, summarizeRoute } from './route';
+import { addStop, isValidRoute, moveStop, parseRouteFile, removeStop, serializeRoute, setNights, summarizeRoute } from './route';
 import type { RouteStop } from './types';
 
 const STORAGE_KEY = 'driftline-route-v1';
@@ -18,6 +18,7 @@ export default function RouteStudio() {
   const [activeId, setActiveId] = useState(initialRoute[0].id);
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
+  const [fileError, setFileError] = useState('');
   const summary = useMemo(() => summarizeRoute(route, destinationById), [route]);
   const available = destinations.filter((stop) => !route.some((item) => item.id === stop.id) && `${stop.name} ${stop.region} ${stop.kind}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const selected = destinationById.get(activeId) ?? destinations[0];
@@ -64,6 +65,30 @@ export default function RouteStudio() {
     setStatus('Your private trip brief was downloaded.');
   }
 
+  function saveRoute() {
+    const url = URL.createObjectURL(new Blob([serializeRoute(route, destinationById)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'driftline-route.json';
+    link.click();
+    URL.revokeObjectURL(url);
+    setStatus('Your editable route was downloaded.');
+  }
+
+  async function importRoute(file?: File) {
+    if (!file) return;
+    try {
+      if (file.size > 16_384) throw new Error('Choose a route file under 16 KB.');
+      const restored = parseRouteFile(await file.text(), destinationById);
+      setRoute(restored);
+      setActiveId(restored[0].id);
+      setFileError('');
+      setStatus('Your saved route was restored on this device.');
+    } catch (error) {
+      setFileError(error instanceof Error ? error.message : 'This route could not be opened.');
+    }
+  }
+
   return <div className="studio-grid">
     <div className="route-panel">
       <div className="panel-topline"><span>YOUR ROUTE <b>{String(route.length).padStart(2, '0')} STOPS</b></span><button type="button" className="subtle-action" onClick={reset}>Restore route</button></div>
@@ -81,6 +106,6 @@ export default function RouteStudio() {
       <div className="add-stop"><label htmlFor="stop-search">ADD A LANDSCAPE</label><input id="stop-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search the places"/><div className="add-results">{route.length >= 6 ? <p>Your route has reached six stops. Remove one to explore another.</p> : available.length ? available.map((stop) => <button key={stop.id} type="button" onClick={() => add(stop.id)}><span>{stop.name}<small>{stop.kind}</small></span><span aria-hidden="true">＋</span></button>) : <p>No matching places. Try a different search.</p>}</div></div>
     </div>
     <div className="place-panel"><div className="place-image"><img src={image(selected.image)} alt={`${selected.name} landscape in Iceland`}/><span>{selected.eyebrow}</span></div><div className="place-copy"><span>{selected.region} / {selected.season}</span><h3>{selected.name}</h3><p className="place-intro">{selected.intro}</p><p>{selected.detail}</p><div className="place-highlight"><span>THE MOMENT</span><strong>{selected.highlight}</strong></div></div></div>
-    <aside className="brief-panel" aria-label="Journey brief"><span className="brief-eyebrow">THE JOURNEY, SO FAR</span><h3>A route with <em>room.</em></h3><p>Make it yours before the details come into focus.</p><dl><div><dt>Nights away</dt><dd>{String(summary.nights).padStart(2, '0')}</dd></div><div><dt>Places to pause</dt><dd>{String(route.length).padStart(2, '0')}</dd></div><div><dt>Map span*</dt><dd>{summary.indicativeKm} km</dd></div><div><dt>Stay guide*</dt><dd>CAD {summary.estimatedStay.toLocaleString()}</dd></div></dl><p className="brief-note">*Illustrative nightly figures and straight-line span between stops. Road distance, lodging and availability vary. No booking or quote is made.</p><button type="button" className="brief-button" onClick={download}>Download trip brief <span aria-hidden="true">↗</span></button><p role="status" className="studio-status" aria-live="polite">{status}</p></aside>
+    <aside className="brief-panel" aria-label="Journey brief"><span className="brief-eyebrow">THE JOURNEY, SO FAR</span><h3>A route with <em>room.</em></h3><p>Make it yours before the details come into focus.</p><dl><div><dt>Nights away</dt><dd>{String(summary.nights).padStart(2, '0')}</dd></div><div><dt>Places to pause</dt><dd>{String(route.length).padStart(2, '0')}</dd></div><div><dt>Map span*</dt><dd>{summary.indicativeKm} km</dd></div><div><dt>Stay guide*</dt><dd>CAD {summary.estimatedStay.toLocaleString()}</dd></div></dl><p className="brief-note">*Illustrative nightly figures and straight-line span between stops. Road distance, lodging and availability vary. No booking or quote is made.</p><button type="button" className="brief-button" onClick={download}>Download trip brief <span aria-hidden="true">↗</span></button><div className="route-file-actions"><button type="button" onClick={saveRoute}>Save editable route</button><label htmlFor="route-file">Open saved route</label><input id="route-file" type="file" accept="application/json,.json" onChange={(event) => { void importRoute(event.target.files?.[0]); event.target.value = ''; }}/></div>{fileError && <p className="file-error" role="alert">{fileError}</p>}<p role="status" className="studio-status" aria-live="polite">{status}</p></aside>
   </div>;
 }
