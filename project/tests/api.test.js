@@ -41,3 +41,18 @@ test('route endpoint calculates a valid brief and rejects invalid input', async 
     assert.ok((await invalid.json()).error);
   });
 });
+
+test('plan endpoint dates each stop and validates arrival and route', async () => {
+  await withServer(async (base) => {
+    const request = (arrivalDate, route) => fetch(`${base}/api/routes/plan`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ arrivalDate, route }) });
+    const route = [{ id: 'reykjavik', nights: 2 }, { id: 'vik', nights: 1 }];
+    const valid = await request('2028-02-28', route);
+    assert.equal(valid.status, 200);
+    const payload = await valid.json();
+    assert.equal(payload.summary.nights, 3);
+    assert.equal(payload.timeline[0].endDate, '2028-02-29');
+    assert.equal(payload.timeline[1].startDate, '2028-03-01');
+    assert.equal((await request('2027-02-29', route)).status, 400);
+    assert.equal((await request('', [{ id: 'missing', nights: 1 }])).status, 400);
+  });
+});

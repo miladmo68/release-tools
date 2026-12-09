@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { JourneyService } from './service.js';
 
 const routeSchema = z.object({ route: z.array(z.object({ id: z.string().min(1), nights: z.number().int().min(1).max(4) })).min(1).max(6) });
+const planSchema = routeSchema.extend({ arrivalDate: z.string().max(10).default('') });
 
 export function createApp(repository) {
   const app = express();
@@ -27,6 +28,12 @@ export function createApp(repository) {
     try {
       const { route } = routeSchema.parse(req.body);
       res.json({ summary: await service.summarize(route) });
+    } catch (error) { next(error); }
+  });
+  app.post('/api/routes/plan', async (req, res, next) => {
+    try {
+      const { route, arrivalDate } = planSchema.parse(req.body);
+      res.json(await service.plan(route, arrivalDate));
     } catch (error) { next(error); }
   });
   app.use((error, _req, res, _next) => {
