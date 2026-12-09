@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 
 const server = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173'], { stdio: 'inherit' });
 const base = 'http://127.0.0.1:4173/driftline-journeys/';
@@ -41,17 +41,30 @@ try {
     await page.getByText('No matching places.').waitFor();
     await page.getByLabel('ADD A LANDSCAPE').fill('');
 
+    await page.getByLabel(/Arrival date/).fill('2028-02-28');
+    await page.getByText('2028-02-28', { exact: false }).first().waitFor();
+
     const brief = page.waitForEvent('download');
     await page.getByRole('button', { name: /Download trip brief/ }).click();
-    assert.equal((await brief).suggestedFilename(), 'driftline-trip-brief.txt');
+    const briefFile = await brief;
+    assert.equal(briefFile.suggestedFilename(), 'driftline-trip-brief.txt');
+    assert.match(await readFile(await briefFile.path(), 'utf8'), /Arrival: 2028-02-28/);
     const editable = page.waitForEvent('download');
     await page.getByRole('button', { name: /Save editable route/ }).click();
-    assert.equal((await editable).suggestedFilename(), 'driftline-route.json');
+    const savedFile = await editable;
+    assert.equal(savedFile.suggestedFilename(), 'driftline-route.json');
+    const savedJourney = await readFile(await savedFile.path());
+    assert.equal(JSON.parse(savedJourney.toString()).arrivalDate, '2028-02-28');
     await page.locator('#route-file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{') });
     await page.getByRole('alert').getByText(/not valid JSON/).waitFor();
+    await page.getByLabel(/Arrival date/).fill('2028-03-20');
+    await page.locator('#route-file').setInputFiles({ name: 'saved.json', mimeType: 'application/json', buffer: savedJourney });
+    await page.getByText('Your saved route was restored', { exact: false }).waitFor();
+    assert.equal(await page.getByLabel(/Arrival date/).inputValue(), '2028-02-28');
     await page.locator('#route-file').setInputFiles({ name: 'good.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'driftline-route', version: 1, route: [{ id: 'reykjavik', nights: 1 }, { id: 'vik', nights: 2 }] })) });
     await page.getByText('Your saved route was restored', { exact: false }).waitFor();
     assert.equal(await page.locator('.route-item').count(), 2);
+    assert.equal(await page.getByLabel(/Arrival date/).inputValue(), '');
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Restore route' }).click();
     assert.equal(await page.locator('.route-item').count(), 4);

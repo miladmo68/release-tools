@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { destinationById, destinations, initialRoute } from './data';
-import { addStop, isValidArrivalDate, isValidRoute, moveStop, parseRouteFile, removeStop, serializeRoute, setNights, summarizeRoute } from './route';
+import { addStop, isValidArrivalDate, isValidRoute, moveStop, parseJourneyFile, removeStop, serializeJourney, setNights, summarizeRoute } from './route';
 import type { RouteStop } from './types';
 import JourneyTimeline from './JourneyTimeline';
 import RouteTrace from './RouteTrace';
@@ -91,7 +91,7 @@ export default function RouteStudio({ requestedStop }: { requestedStop: { id: st
   }
 
   function saveRoute() {
-    const url = URL.createObjectURL(new Blob([serializeRoute(route, destinationById)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([serializeJourney(route, arrivalDate, destinationById)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = 'driftline-route.json';
@@ -104,9 +104,10 @@ export default function RouteStudio({ requestedStop }: { requestedStop: { id: st
     if (!file) return;
     try {
       if (file.size > 16_384) throw new Error('Choose a route file under 16 KB.');
-      const restored = parseRouteFile(await file.text(), destinationById);
-      setRoute(restored);
-      setActiveId(restored[0].id);
+      const restored = parseJourneyFile(await file.text(), destinationById);
+      setRoute(restored.route);
+      setArrivalDate(restored.arrivalDate);
+      setActiveId(restored.route[0].id);
       setFileError('');
       setStatus('Your saved route was restored on this device.');
     } catch (error) {
