@@ -61,6 +61,19 @@ export function summarizeRoute(route, catalog) {
   };
 }
 
+export function getPacingNotes(route, catalog) {
+  const summary = summarizeRoute(route, catalog);
+  const notes = [];
+  for (const [index, leg] of summary.legs.entries()) {
+    if (leg.km >= 200) {
+      notes.push({ id: `leg-${index}`, message: `${catalog.get(leg.from).name} to ${catalog.get(leg.to).name} spans ${leg.km} km in a straight line. Allow extra travel time; actual road distance will differ.` });
+    }
+  }
+  const shortStays = route.filter((stop, index) => index > 0 && stop.nights === 1);
+  if (shortStays.length >= 2) notes.push({ id: 'short-stays', message: `${shortStays.length} one-night stops make this a brisk route. Consider a second night where you want time to explore.` });
+  return notes;
+}
+
 export function serializeRoute(route, catalog) {
   if (!isValidRoute(route, catalog)) throw new Error('Invalid journey route');
   return JSON.stringify({ format: 'driftline-route', version: 1, route }, null, 2);

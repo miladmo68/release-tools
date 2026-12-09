@@ -6,6 +6,7 @@ export function removeStop(route: RouteStop[], id: string, catalog: Catalog): Ro
 export function moveStop(route: RouteStop[], id: string, direction: number, catalog: Catalog): RouteStop[];
 export function setNights(route: RouteStop[], id: string, nights: number, catalog: Catalog): RouteStop[];
 export function summarizeRoute(route: RouteStop[], catalog: Catalog): RouteSummary & { legs: RouteLeg[] };
+export function getPacingNotes(route: RouteStop[], catalog: Catalog): { id: string; message: string }[];
 export function serializeRoute(route: RouteStop[], catalog: Catalog): string;
 export function parseRouteFile(text: string, catalog: Catalog): RouteStop[];
 export function serializeJourney(route: RouteStop[], arrivalDate: string, catalog: Catalog): string;

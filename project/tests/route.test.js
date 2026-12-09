@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addStop, buildTimeline, isValidArrivalDate, isValidRoute, moveStop, parseJourneyFile, parseRouteFile, removeStop, serializeJourney, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
+import { addStop, buildTimeline, getPacingNotes, isValidArrivalDate, isValidRoute, moveStop, parseJourneyFile, parseRouteFile, removeStop, serializeJourney, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
 
 const catalog = new Map([
   { id: 'reykjavik', latitude: 64.14, longitude: -21.94, nightly: 200, suggestedNights: 2 },
@@ -79,4 +79,12 @@ test('journey backup keeps the date and opens legacy route files', () => {
   assert.deepEqual(parseJourneyFile(serializeRoute(initial, catalog), catalog), { route: initial, arrivalDate: '' });
   assert.throws(() => serializeJourney(initial, '2027-02-29', catalog), /Invalid journey/);
   assert.throws(() => parseJourneyFile(JSON.stringify({ format: 'driftline-route', version: 2, route: initial, arrivalDate: '2027-02-29' }), catalog), /valid Driftline journey/);
+});
+
+test('pacing notes identify long map spans and consecutive short stays', () => {
+  const route = [{ id: 'reykjavik', nights: 2 }, { id: 'vik', nights: 1 }, { id: 'vestrahorn', nights: 1 }];
+  const notes = getPacingNotes(route, catalog);
+  assert.ok(notes.some((note) => note.message.includes('straight line')));
+  assert.ok(notes.some((note) => note.message.includes('2 one-night stops')));
+  assert.deepEqual(getPacingNotes([{ id: 'reykjavik', nights: 2 }], catalog), []);
 });
