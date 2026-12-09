@@ -27,6 +27,7 @@ try {
     await page.getByRole('heading', { name: /Go where the road feels different/ }).waitFor();
     assert.equal(await page.locator('.route-item').count(), 4);
 
+    await page.getByText('PACE CHECK').waitFor();
     await page.getByLabel('Nights').nth(1).selectOption('3');
     await page.getByText('stay changed to 3 nights', { exact: false }).waitFor();
     await page.getByRole('button', { name: 'Add to your route' }).first().click();

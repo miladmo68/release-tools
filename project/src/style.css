@@ -32,3 +32,5 @@ button,a,input,select{transition:background-color .2s,color .2s,border-color .2s
 .trace-hint{display:none}@media(max-width:760px){.trace-chart{overflow-x:auto;scrollbar-color:var(--lichen) var(--basalt)}.trace-chart svg{min-width:620px}.trace-hint{display:block;color:var(--lichen);font-size:.7rem;letter-spacing:.1em}}
 
 .arrival-field{display:flex;flex-direction:column;gap:.55rem;margin-top:1.5rem}.arrival-field label{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--lichen)}.arrival-field label span{text-transform:none;letter-spacing:0;color:#a8b9a9}.arrival-field input{width:100%;min-height:2.75rem;padding:.55rem .7rem;border:1px solid #819582;background:#f6f3e9;color:var(--basalt);font:inherit;color-scheme:light}.timeline-date{font-size:.7rem;color:var(--copper);letter-spacing:0}
+
+.pacing-notes{border-top:1px solid #40554a;padding-top:1rem;margin-top:1rem}.pacing-notes>strong{display:block;color:var(--lichen);font-size:.62rem;letter-spacing:.15em}.pacing-notes ul{margin:.75rem 0 0;padding-left:1rem}.pacing-notes li,.pacing-notes p{color:#c2cec0;font-size:.68rem;line-height:1.6;margin:.45rem 0}
