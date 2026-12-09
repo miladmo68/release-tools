@@ -8,4 +8,5 @@ export function setNights(route: RouteStop[], id: string, nights: number, catalo
 export function summarizeRoute(route: RouteStop[], catalog: Catalog): RouteSummary & { legs: RouteLeg[] };
 export function serializeRoute(route: RouteStop[], catalog: Catalog): string;
 export function parseRouteFile(text: string, catalog: Catalog): RouteStop[];
-export function buildTimeline(route: RouteStop[], catalog: Catalog): { id: string; name: string; startDay: number; endDay: number; nights: number; incomingKm: number }[];
+export function isValidArrivalDate(value: string): boolean;
+export function buildTimeline(route: RouteStop[], catalog: Catalog, arrivalDate?: string): { id: string; name: string; startDay: number; endDay: number; startDate: string | null; endDate: string | null; nights: number; incomingKm: number }[];

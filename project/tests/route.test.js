@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addStop, buildTimeline, isValidRoute, moveStop, parseRouteFile, removeStop, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
+import { addStop, buildTimeline, isValidArrivalDate, isValidRoute, moveStop, parseRouteFile, removeStop, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
 
 const catalog = new Map([
   { id: 'reykjavik', latitude: 64.14, longitude: -21.94, nightly: 200, suggestedNights: 2 },
@@ -62,4 +62,14 @@ test('timeline respects order, nights and incoming legs', () => {
   assert.equal(timeline[0].incomingKm, 0);
   assert.ok(timeline[2].incomingKm > timeline[1].incomingKm);
   assert.equal(timeline.at(-1).endDay, summarizeRoute(route, catalog).nights);
+});
+
+test('calendar dates follow nights across month and leap-year boundaries', () => {
+  assert.equal(isValidArrivalDate('2028-02-29'), true);
+  assert.equal(isValidArrivalDate('2027-02-29'), false);
+  assert.equal(isValidArrivalDate('2027-13-02'), false);
+  assert.equal(isValidArrivalDate('2027-2-02'), false);
+  const timeline = buildTimeline(initial, catalog, '2028-02-28');
+  assert.deepEqual(timeline.map(({ startDate, endDate }) => [startDate, endDate]), [['2028-02-28', '2028-02-29'], ['2028-03-01', '2028-03-01']]);
+  assert.throws(() => buildTimeline(initial, catalog, '2027-02-29'), /Invalid arrival/);
 });

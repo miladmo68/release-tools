@@ -77,8 +77,16 @@ export function parseRouteFile(text, catalog) {
   return value.route.map((stop) => ({ id: stop.id, nights: stop.nights }));
 }
 
-export function buildTimeline(route, catalog) {
+export function isValidArrivalDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function buildTimeline(route, catalog, arrivalDate = '') {
   const summary = summarizeRoute(route, catalog);
+  if (arrivalDate && !isValidArrivalDate(arrivalDate)) throw new Error('Invalid arrival date');
+  const start = arrivalDate ? new Date(`${arrivalDate}T12:00:00Z`) : null;
   let nextDay = 1;
   return route.map((stop, index) => {
     const startDay = nextDay;
@@ -88,6 +96,8 @@ export function buildTimeline(route, catalog) {
       name: catalog.get(stop.id).name,
       startDay,
       endDay: nextDay - 1,
+      startDate: start ? new Date(start.getTime() + (startDay - 1) * 86_400_000).toISOString().slice(0, 10) : null,
+      endDate: start ? new Date(start.getTime() + (nextDay - 2) * 86_400_000).toISOString().slice(0, 10) : null,
       nights: stop.nights,
       incomingKm: index === 0 ? 0 : summary.legs[index - 1].km,
     };
