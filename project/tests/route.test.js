@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addStop, buildTimeline, isValidArrivalDate, isValidRoute, moveStop, parseRouteFile, removeStop, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
+import { addStop, buildTimeline, isValidArrivalDate, isValidRoute, moveStop, parseJourneyFile, parseRouteFile, removeStop, serializeJourney, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
 
 const catalog = new Map([
   { id: 'reykjavik', latitude: 64.14, longitude: -21.94, nightly: 200, suggestedNights: 2 },
@@ -72,4 +72,11 @@ test('calendar dates follow nights across month and leap-year boundaries', () =>
   const timeline = buildTimeline(initial, catalog, '2028-02-28');
   assert.deepEqual(timeline.map(({ startDate, endDate }) => [startDate, endDate]), [['2028-02-28', '2028-02-29'], ['2028-03-01', '2028-03-01']]);
   assert.throws(() => buildTimeline(initial, catalog, '2027-02-29'), /Invalid arrival/);
+});
+
+test('journey backup keeps the date and opens legacy route files', () => {
+  assert.deepEqual(parseJourneyFile(serializeJourney(initial, '2028-02-28', catalog), catalog), { route: initial, arrivalDate: '2028-02-28' });
+  assert.deepEqual(parseJourneyFile(serializeRoute(initial, catalog), catalog), { route: initial, arrivalDate: '' });
+  assert.throws(() => serializeJourney(initial, '2027-02-29', catalog), /Invalid journey/);
+  assert.throws(() => parseJourneyFile(JSON.stringify({ format: 'driftline-route', version: 2, route: initial, arrivalDate: '2027-02-29' }), catalog), /valid Driftline journey/);
 });

@@ -77,6 +77,23 @@ export function parseRouteFile(text, catalog) {
   return value.route.map((stop) => ({ id: stop.id, nights: stop.nights }));
 }
 
+export function serializeJourney(route, arrivalDate, catalog) {
+  if (!isValidRoute(route, catalog) || (arrivalDate && !isValidArrivalDate(arrivalDate))) throw new Error('Invalid journey');
+  return JSON.stringify({ format: 'driftline-route', version: 2, arrivalDate, route }, null, 2);
+}
+
+export function parseJourneyFile(text, catalog) {
+  if (typeof text !== 'string' || text.length > 16_384) throw new Error('Choose a valid route file under 16 KB.');
+  let value;
+  try { value = JSON.parse(text); }
+  catch { throw new Error('This file is not valid JSON.'); }
+  if (value?.version === 1) return { route: parseRouteFile(text, catalog), arrivalDate: '' };
+  if (value?.format !== 'driftline-route' || value.version !== 2 || !isValidRoute(value.route, catalog) || typeof value.arrivalDate !== 'string' || (value.arrivalDate && !isValidArrivalDate(value.arrivalDate))) {
+    throw new Error('This file does not contain a valid Driftline journey.');
+  }
+  return { route: value.route.map((stop) => ({ id: stop.id, nights: stop.nights })), arrivalDate: value.arrivalDate };
+}
+
 export function isValidArrivalDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T12:00:00Z`);
