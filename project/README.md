@@ -21,7 +21,7 @@ An editorial trip composer for exploring a fictional journey through Iceland. Ar
 
 ## Architecture
 
-The interface is React 19, TypeScript and Vite with self-hosted Fraunces and Space Grotesk. The domain layer contains validated route, date, backup, timeline and pacing rules. An Express API exposes destination search, route summary and dated plan endpoints. Its repository boundary supports a Mongoose destination model or a deterministic JSON adapter.
+The interface is React 19, TypeScript and Vite with self-hosted Fraunces and Space Grotesk. The domain layer contains validated route, date, backup, timeline and pacing rules. An Express API exposes destination search, route summary, dated plan and journey draft endpoints. Its repository boundary supports Mongoose models or deterministic JSON adapters.
 
 **The public GitHub Pages demo is static:** it uses the bundled JSON catalog and browser-local route persistence. It does not connect to MongoDB or save trips to a server. The Express/Mongoose implementation is available for a separately hosted Node environment; no database is required for the public demo.
 
@@ -34,7 +34,13 @@ npm install
 npm run dev
 ```
 
-The Vite preview opens at `/driftline-journeys/`. To exercise the optional Express API with the JSON adapter, run `npm start` in a separate terminal. Set `MONGODB_URI` only for a MongoDB deployment you operate yourself.
+The Vite preview opens at `/driftline-journeys/`. To exercise the optional Express API with the JSON adapter, run `npm start` in a separate terminal. It binds to `127.0.0.1:3001` by default. Set `MONGODB_URI` only for a MongoDB environment you operate yourself.
+
+### Optional local API
+
+`GET /api/destinations` accepts `kind` and `search`; `GET /api/destinations/:id` returns a destination. `POST /api/routes/summary` returns the stay and map-span guide, while `POST /api/routes/plan` returns dated chapters from `{ "route": [...], "arrivalDate": "YYYY-MM-DD" }`.
+
+`GET /api/journeys`, `POST /api/journeys`, `GET /api/journeys/:id`, `PUT /api/journeys/:id` and `DELETE /api/journeys/:id` exercise editable draft storage. With no MongoDB URI, this local API holds drafts in memory and loses them on restart; the public Pages interface instead persists the current route in the browser. The example draft API has no accounts or access control and is for local development, not a public multi-user service.
 
 ## Validate and deploy
 
