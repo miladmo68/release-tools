@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addStop, buildTimeline, getPacingNotes, isValidArrivalDate, isValidRoute, moveStop, parseJourneyFile, parseRouteFile, removeStop, serializeJourney, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
+import { addStop, buildTimeline, formatTripBrief, getPacingNotes, isValidArrivalDate, isValidRoute, moveStop, parseJourneyFile, parseRouteFile, removeStop, serializeJourney, serializeRoute, setNights, summarizeRoute } from '../src/route.js';
 
 const catalog = new Map([
-  { id: 'reykjavik', latitude: 64.14, longitude: -21.94, nightly: 200, suggestedNights: 2 },
-  { id: 'vik', latitude: 63.42, longitude: -19.01, nightly: 250, suggestedNights: 1 },
-  { id: 'vestrahorn', latitude: 64.27, longitude: -14.97, nightly: 300, suggestedNights: 2 },
+  { id: 'reykjavik', name: 'Reykjavik', latitude: 64.14, longitude: -21.94, nightly: 200, suggestedNights: 2 },
+  { id: 'vik', name: 'Vik', latitude: 63.42, longitude: -19.01, nightly: 250, suggestedNights: 1 },
+  { id: 'vestrahorn', name: 'Vestrahorn', latitude: 64.27, longitude: -14.97, nightly: 300, suggestedNights: 2 },
 ].map((stop) => [stop.id, stop]));
 const initial = [{ id: 'reykjavik', nights: 2 }, { id: 'vik', nights: 1 }];
 
@@ -87,4 +87,12 @@ test('pacing notes identify long map spans and consecutive short stays', () => {
   assert.ok(notes.some((note) => note.message.includes('straight line')));
   assert.ok(notes.some((note) => note.message.includes('2 one-night stops')));
   assert.deepEqual(getPacingNotes([{ id: 'reykjavik', nights: 2 }], catalog), []);
+});
+
+test('trip brief includes dated chapters, pacing and honest simulation copy', () => {
+  const text = formatTripBrief(initial, '2028-02-28', catalog);
+  assert.match(text, /Reykjavik — Days 1–2 · 2028-02-28 to 2028-02-29 · 2 nights/);
+  assert.match(text, /Vik — Day 3 · 2028-03-01 · 1 night/);
+  assert.match(text, /No booking, quote or reservation has been made/);
+  assert.match(formatTripBrief(initial, '', catalog), /Arrival: date to be chosen/);
 });

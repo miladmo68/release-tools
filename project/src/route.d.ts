@@ -13,3 +13,4 @@ export function serializeJourney(route: RouteStop[], arrivalDate: string, catalo
 export function parseJourneyFile(text: string, catalog: Catalog): { route: RouteStop[]; arrivalDate: string };
 export function isValidArrivalDate(value: string): boolean;
 export function buildTimeline(route: RouteStop[], catalog: Catalog, arrivalDate?: string): { id: string; name: string; startDay: number; endDay: number; startDate: string | null; endDate: string | null; nights: number; incomingKm: number }[];
+export function formatTripBrief(route: RouteStop[], arrivalDate: string, catalog: Catalog): string;

@@ -133,3 +133,15 @@ export function buildTimeline(route, catalog, arrivalDate = '') {
     };
   });
 }
+
+export function formatTripBrief(route, arrivalDate, catalog) {
+  const timeline = buildTimeline(route, catalog, arrivalDate);
+  const summary = summarizeRoute(route, catalog);
+  const chapters = timeline.map((stop, index) => {
+    const days = stop.startDay === stop.endDay ? `Day ${stop.startDay}` : `Days ${stop.startDay}–${stop.endDay}`;
+    const dates = stop.startDate ? ` · ${stop.startDate}${stop.startDate === stop.endDate ? '' : ` to ${stop.endDate}`}` : '';
+    return `${index + 1}. ${stop.name} — ${days}${dates} · ${stop.nights} night${stop.nights === 1 ? '' : 's'}`;
+  }).join('\n');
+  const pacing = getPacingNotes(route, catalog).map((note) => `- ${note.message}`).join('\n') || '- The route leaves room to take it slowly.';
+  return `DRIFTLINE JOURNEYS — PRIVATE TRIP BRIEF\n\nArrival: ${arrivalDate || 'date to be chosen'}\n\n${chapters}\n\n${summary.nights} nights · ${summary.indicativeKm} km straight-line map span · illustrative stay guide CAD ${summary.estimatedStay.toLocaleString('en-CA')}\n\nPACE NOTES\n${pacing}\n\nThis is a fictional planning preview. Distances are straight-line estimates, not road directions. No booking, quote or reservation has been made.\n`;
+}
