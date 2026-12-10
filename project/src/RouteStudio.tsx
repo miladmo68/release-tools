@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { destinationById, destinations, initialRoute } from './data';
-import { addStop, getPacingNotes, isValidArrivalDate, isValidRoute, moveStop, parseJourneyFile, removeStop, serializeJourney, setNights, summarizeRoute } from './route';
+import { addStop, formatTripBrief, getPacingNotes, isValidArrivalDate, isValidRoute, moveStop, parseJourneyFile, removeStop, serializeJourney, setNights, summarizeRoute } from './route';
 import type { RouteStop } from './types';
 import JourneyTimeline from './JourneyTimeline';
 import RouteTrace from './RouteTrace';
@@ -80,8 +80,7 @@ export default function RouteStudio({ requestedStop }: { requestedStop: { id: st
   }
 
   function download() {
-    const stops = route.map((item, index) => `${index + 1}. ${destinationById.get(item.id)?.name} — ${item.nights} night${item.nights === 1 ? '' : 's'}`).join('\n');
-    const text = `DRIFTLINE JOURNEYS — PRIVATE TRIP BRIEF\n\n${arrivalDate ? `Arrival: ${arrivalDate}` : 'Arrival: date to be chosen'}\n\n${stops}\n\n${summary.nights} nights · ${summary.indicativeKm} km straight-line span between stops · illustrative stay guide CAD ${summary.estimatedStay.toLocaleString()}\n\nThis is a fictional planning preview. Distances are straight-line estimates, not road directions. No booking, quote or reservation has been made.\n`;
+    const text = formatTripBrief(route, arrivalDate, destinationById);
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     const link = document.createElement('a');
     link.href = url;

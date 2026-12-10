@@ -50,6 +50,8 @@ try {
     const briefFile = await brief;
     assert.equal(briefFile.suggestedFilename(), 'driftline-trip-brief.txt');
     assert.match(await readFile(await briefFile.path(), 'utf8'), /Arrival: 2028-02-28/);
+    assert.match(await readFile(await briefFile.path(), 'utf8'), /PACE NOTES/);
+    assert.match(await readFile(await briefFile.path(), 'utf8'), /Days 1–/);
     const editable = page.waitForEvent('download');
     await page.getByRole('button', { name: /Save editable route/ }).click();
     const savedFile = await editable;
