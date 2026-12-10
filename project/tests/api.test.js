@@ -75,3 +75,12 @@ test('journey draft API creates, lists, updates and removes validated routes', a
     assert.equal((await request(`/api/journeys/${journey.draftId}`, 'GET')).status, 404);
   });
 });
+
+test('API rejects malformed and oversized JSON without a server error', async () => {
+  await withServer(async (base) => {
+    const malformed = await fetch(`${base}/api/journeys`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{' });
+    assert.equal(malformed.status, 400);
+    const oversized = await fetch(`${base}/api/journeys`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ route: [], padding: 'x'.repeat(40_000) }) });
+    assert.equal(oversized.status, 413);
+  });
+});

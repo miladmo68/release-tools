@@ -70,6 +70,7 @@ export function createApp(repository, draftRepository = new JsonJourneyDraftRepo
   });
   app.use((error, _req, res, _next) => {
     if (error instanceof z.ZodError) return res.status(400).json({ error: 'Check the submitted route or query.', details: error.issues.map((issue) => issue.path.join('.')) });
+    if (error.type === 'entity.too.large') return res.status(413).json({ error: 'The submitted journey is too large.' });
     if (error instanceof SyntaxError && 'body' in error) return res.status(400).json({ error: 'Malformed JSON body.' });
     if (error.status === 400) return res.status(400).json({ error: error.message });
     console.error(error);
