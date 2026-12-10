@@ -56,3 +56,22 @@ test('plan endpoint dates each stop and validates arrival and route', async () =
     assert.equal((await request('', [{ id: 'missing', nights: 1 }])).status, 400);
   });
 });
+
+test('journey draft API creates, lists, updates and removes validated routes', async () => {
+  await withServer(async (base) => {
+    const request = (path, method, body) => fetch(`${base}${path}`, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const body = { arrivalDate: '2028-03-01', route: [{ id: 'reykjavik', nights: 2 }] };
+    const invalid = await request('/api/journeys', 'POST', { ...body, route: [{ id: 'missing', nights: 1 }] });
+    assert.equal(invalid.status, 400);
+    const created = await request('/api/journeys', 'POST', body);
+    assert.equal(created.status, 201);
+    const { journey } = await created.json();
+    assert.equal((await (await request('/api/journeys', 'GET')).json()).journeys.length, 1);
+    assert.equal((await (await request(`/api/journeys/${journey.draftId}`, 'GET')).json()).journey.arrivalDate, '2028-03-01');
+    const updated = await request(`/api/journeys/${journey.draftId}`, 'PUT', { ...body, route: [{ id: 'reykjavik', nights: 3 }] });
+    assert.equal((await updated.json()).journey.route[0].nights, 3);
+    assert.equal((await request('/api/journeys/missing', 'PUT', body)).status, 404);
+    assert.equal((await request(`/api/journeys/${journey.draftId}`, 'DELETE')).status, 204);
+    assert.equal((await request(`/api/journeys/${journey.draftId}`, 'GET')).status, 404);
+  });
+});
