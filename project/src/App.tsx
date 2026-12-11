@@ -32,7 +32,7 @@ export default function App() {
       <section className="discover section-shell" id="discover" aria-labelledby="discover-title">
         <div className="section-heading"><div><span className="section-kicker">THE PLACES</span><h2 id="discover-title">Find your <em>north.</em></h2></div><p>Seven distinct chapters, from an easy city arrival to the dark sands of the east. Explore each place, then make the route your own.</p></div>
         <div className="destination-grid">
-          {destinations.slice(1, 4).map((stop, i) => <article className={`destination-card destination-card-${i}`} key={stop.id}>
+          {destinations.slice(4).map((stop, i) => <article className={`destination-card destination-card-${i}`} key={stop.id}>
             <div className="card-image"><img src={img(stop.image)} alt={`${stop.name} landscape in Iceland`} loading="lazy"/><span>{stop.eyebrow}</span></div>
             <div className="card-body"><span>{stop.region} · {stop.kind}</span><h3>{stop.name}</h3><p>{stop.intro}</p><button type="button" onClick={() => chooseStop(stop.id)}>Add to your route <span aria-hidden="true">→</span></button></div>
           </article>)}

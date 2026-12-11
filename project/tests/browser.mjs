@@ -31,7 +31,11 @@ try {
     await page.getByLabel('Nights').nth(1).selectOption('3');
     await page.getByText('stay changed to 3 nights', { exact: false }).waitFor();
     await page.getByRole('button', { name: 'Add to your route' }).first().click();
+    assert.equal(await page.locator('.route-item').count(), 5);
+    await page.getByRole('button', { name: 'Add to your route' }).first().click();
     await page.getByText('already in your route', { exact: false }).waitFor();
+    await page.getByRole('button', { name: 'Remove Skaftafell' }).click();
+    assert.equal(await page.locator('.route-item').count(), 4);
     await page.getByLabel('ADD A LANDSCAPE').fill('Skaftafell');
     await page.getByRole('button', { name: /Skaftafell/ }).last().click();
     assert.equal(await page.locator('.route-item').count(), 5);
