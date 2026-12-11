@@ -19,13 +19,27 @@ try {
   await mkdir('public/screenshots', { recursive: true });
 
   for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 390, 844]]) {
-    const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true });
+    const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(base, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { name: /Go where the road feels different/ }).waitFor();
     assert.equal(await page.locator('.route-item').count(), 4);
+
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('.skip-link').evaluate((element) => element === document.activeElement), true, 'skip link receives keyboard focus');
+    await page.keyboard.press('Enter');
+    assert.equal(new URL(page.url()).hash, '#main');
+    await page.getByRole('link', { name: /Explore the places/ }).click();
+    assert.equal(new URL(page.url()).hash, '#discover');
+    if (name === 'desktop') {
+      await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Our approach' }).click();
+      assert.equal(new URL(page.url()).hash, '#about');
+    }
+    await page.getByRole('link', { name: /Shape your journey/ }).click();
+    assert.equal(new URL(page.url()).hash, '#journey');
+    assert.equal(await page.locator('.destination-card img').first().evaluate((element) => getComputedStyle(element).transitionDuration), '0s', 'reduced motion disables image transitions');
 
     await page.getByText('PACE CHECK').waitFor();
     await page.getByLabel('Nights').nth(1).selectOption('3');
@@ -77,6 +91,8 @@ try {
     assert.equal(await page.locator('.route-item').count(), 4);
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('.route-item').count(), 4);
+    await page.getByRole('link', { name: /Back to top/ }).click();
+    assert.equal(new URL(page.url()).hash, '#top');
     for (const image of await page.locator('img').all()) {
       await image.scrollIntoViewIfNeeded();
       await image.evaluate((element) => element.decode());
