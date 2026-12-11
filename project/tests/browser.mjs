@@ -59,6 +59,17 @@ try {
     await page.getByLabel('ADD A LANDSCAPE').fill('nowhere in this catalog');
     await page.getByText('No matching places.').waitFor();
     await page.getByLabel('ADD A LANDSCAPE').fill('');
+    await page.getByLabel('ADD A LANDSCAPE').fill('Jökulsárlón');
+    await page.getByRole('button', { name: /Jökulsárlón/ }).last().click();
+    await page.getByLabel('ADD A LANDSCAPE').fill('Vestrahorn');
+    await page.getByRole('button', { name: /Vestrahorn/ }).last().click();
+    assert.equal(await page.locator('.route-item').count(), 6);
+    await page.getByText('route has reached six stops', { exact: false }).waitFor();
+    await page.getByRole('button', { name: 'Move Vestrahorn earlier' }).click();
+    await page.getByRole('button', { name: 'Remove Vestrahorn' }).click();
+    await page.getByRole('button', { name: 'Remove Jökulsárlón' }).click();
+    assert.equal(await page.locator('.route-item').count(), 4);
+    await page.getByLabel('ADD A LANDSCAPE').fill('');
 
     await page.getByLabel(/Arrival date/).fill('2028-02-28');
     await page.getByText('2028-02-28', { exact: false }).first().waitFor();
