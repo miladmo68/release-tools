@@ -1,0 +1,39 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { addMoment, createDay, editMoment, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } = require("../.test-dist/rhythm.js");
+
+test("valid dates and readable clock labels", () => {
+  assert.equal(isDateKey("2026-12-14"), true);
+  assert.equal(isDateKey("2026-02-30"), false);
+  assert.equal(formatTime(780), "1:00pm");
+});
+
+test("starter plan is sorted with a useful open window", () => {
+  const report = rhythmReport(createDay("2026-12-14", "juniper"));
+  assert.equal(report.count, 5);
+  assert.equal(report.completed, 0);
+  assert.ok(report.openWindow.includes("–"));
+});
+
+test("new moments cannot overlap or exceed the day", () => {
+  const day = createDay("2026-12-14", "juniper");
+  assert.deepEqual(addMoment(day, "brush", 540), { ok: false, reason: "That time overlaps another care moment." });
+  assert.equal(addMoment(day, "brush", 22 * 60).ok, false);
+  assert.equal(addMoment(day, "wand", 600).ok, false);
+  const added = addMoment(day, "brush", 660);
+  assert.equal(added.ok, true);
+  assert.equal(added.day.moments.length, 6);
+});
+
+test("move, edit, complete and remove preserve plan rules", () => {
+  const initial = createDay("2026-12-14", "fig");
+  const id = initial.moments[0].id;
+  assert.equal(moveMoment(initial, id, 600).ok, false);
+  const moved = moveMoment(initial, id, 420);
+  assert.equal(moved.ok, true);
+  const edited = editMoment(moved.day, id, { title: "Breakfast bowl", duration: 30, note: "Fresh water too" });
+  assert.equal(edited.ok, true);
+  const done = toggleMoment(edited.day, id);
+  assert.equal(rhythmReport(done).completed, 1);
+  assert.equal(removeMoment(done, id).moments.length, 4);
+});
