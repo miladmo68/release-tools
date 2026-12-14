@@ -24,6 +24,11 @@ function download(name: string, text: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function scrollToStudio() {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("studio")?.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
+}
+
 export default function FieldnoteStudio() {
   const [view, setView] = useState<View>("day");
   const [companionId, setCompanionId] = useState<CompanionId>("juniper");
@@ -118,7 +123,7 @@ export default function FieldnoteStudio() {
         <div className="hero-copy"><span className="eyebrow">THE EVERYDAY CARE NOTEBOOK <span aria-hidden="true">✳</span> EST. FOR THE SMALL MOMENTS</span>
           <h1 id="hero-heading">Good days are <em>made of little things.</em></h1>
           <p>Make room for walks, play, a full bowl and the quiet in between. Shape a care rhythm that feels good for your companion and easy to remember.</p>
-          <button className="hero-cta" type="button" onClick={() => { setView("day"); document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" }); }}>Plan this day <span aria-hidden="true">↗</span></button>
+          <button className="hero-cta" type="button" onClick={() => { setView("day"); scrollToStudio(); }}>Plan this day <span aria-hidden="true">↗</span></button>
           <span className="hero-caption">Thoughtful routines. No pressure to be perfect.</span>
         </div>
         <div className="hero-visual"><div className="portrait-wrap"><img src={`${assetBase}/images/dog.jpg`} alt="Editorial portrait of a golden retriever" /><span className="portrait-label">01 / GOOD COMPANY</span></div><div className="hero-sticker" aria-hidden="true">care<br />looks<br />good<br />on you.</div></div>
@@ -154,7 +159,7 @@ export default function FieldnoteStudio() {
           </div>
         </div>
       </section>
-      <section className="closing"><span className="eyebrow">FOR THE DAYS YOU SHARE</span><h2>Every little thing <em>is a big thing.</em></h2><p>Fieldnote is a fictional design study. It saves only in your browser and offers no bookings, diagnosis or professional animal-care advice.</p><button type="button" onClick={() => { setView("day"); document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" }); }}>Back to the day ↗</button></section>
+      <section className="closing"><span className="eyebrow">FOR THE DAYS YOU SHARE</span><h2>Every little thing <em>is a big thing.</em></h2><p>Fieldnote is a fictional design study. It saves only in your browser and offers no bookings, diagnosis or professional animal-care advice.</p><button type="button" onClick={() => { setView("day"); scrollToStudio(); }}>Back to the day ↗</button></section>
     </main>
     <footer><span className="brand">fieldnote<span className="brand-period">.</span></span><span>An everyday care notebook · illustrative demo</span><a href="#top">Back to top ↑</a></footer>
     <p className="sr-only" role="status" aria-live="polite">{notice}</p>{notice && <div className="toast" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}>×</button></div>}
