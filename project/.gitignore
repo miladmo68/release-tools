@@ -2,6 +2,7 @@ node_modules/
 .next/
 out/
 .test-dist/
+*.tsbuildinfo
 playwright-report/
 test-results/
 AGENTS.md

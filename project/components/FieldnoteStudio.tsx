@@ -83,13 +83,15 @@ export default function FieldnoteStudio() {
     if (!day) return;
     const [hours, minutes] = value.split(":").map(Number);
     const result = moveMoment(day, moment.id, hours * 60 + minutes);
-    result.ok ? update(result.day, `${moment.title} moved to ${formatTime(hours * 60 + minutes)}.`) : setNotice(result.reason);
+    if (result.ok) update(result.day, `${moment.title} moved to ${formatTime(hours * 60 + minutes)}.`);
+    else setNotice(result.reason);
   }
 
   function edit(moment: CareMoment, patch: Pick<CareMoment, "title" | "duration" | "note">) {
     if (!day) return;
     const result = editMoment(day, moment.id, patch);
-    result.ok ? update(result.day, "Care moment updated.") : setNotice(result.reason);
+    if (result.ok) update(result.day, "Care moment updated.");
+    else setNotice(result.reason);
   }
 
   function reset() {
