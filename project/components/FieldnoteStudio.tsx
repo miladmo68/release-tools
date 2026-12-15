@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { companions, kindLabels, templatesFor } from "@/lib/catalog";
-import { addMoment, createDay, editMoment, findOpenSlot, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } from "@/lib/rhythm";
-import { clearDay, exportDay, loadDay, parseDay, saveDay } from "@/lib/storage";
+import { addMoment, copyDayTo, createDay, editMoment, findOpenSlot, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } from "@/lib/rhythm";
+import { clearDay, exportDay, loadDay, parseDay, saveDay, storageKey } from "@/lib/storage";
 import type { CareDay, CareMoment, CompanionId } from "@/lib/types";
 
 type View = "day" | "notebook" | "library";
@@ -162,6 +162,21 @@ export default function FieldnoteStudio() {
     } catch { setNotice("This file could not be read. Your current day was kept."); }
   }
 
+  function copyTomorrow() {
+    if (!day) return;
+    const next = new Date(`${day.date}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    const nextDate = next.toISOString().slice(0, 10);
+    try {
+      if (window.localStorage.getItem(storageKey(nextDate, companionId))) {
+        setNotice(`${nextDate} already has a saved day. Open it before making changes.`);
+        return;
+      }
+      saveDay(window.localStorage, copyDayTo(day, nextDate));
+      setNotice(`Today's rhythm copied to ${nextDate}. Completed marks and notes were cleared.`);
+    } catch { setNotice("Browser storage is unavailable, so this day could not be copied."); }
+  }
+
   return <div className="site-shell">
     <header className="topbar">
       <a className="brand" href="#top" aria-label="Fieldnote, back to top"><span className="brand-mark" aria-hidden="true">f.</span><span>fieldnote<span className="brand-period">.</span></span></a>
@@ -205,7 +220,7 @@ export default function FieldnoteStudio() {
                   <div className="moment-card"><div className="moment-top"><span className="moment-index">0{index + 1} / {kindLabels[moment.kind]}</span><button type="button" className="check-button" aria-pressed={moment.done} aria-label={`${moment.done ? "Mark incomplete" : "Mark complete"}: ${moment.title}`} onClick={() => update(toggleMoment(day, moment.id), moment.done ? "Moment marked as not done." : "A little moment, well done.")}>{moment.done ? "✓ Done" : "Mark done"}</button></div><button type="button" className="moment-title" onClick={() => setSelected(moment.id)}>{moment.title} <span aria-hidden="true">↗</span></button><p>{moment.note}</p><div className="moment-bottom"><span>{moment.duration} min</span><label>Move to <input type="time" step={900} value={`${String(Math.floor(moment.minute / 60)).padStart(2, "0")}:${String(moment.minute % 60).padStart(2, "0")}`} onChange={(event) => move(moment, event.target.value)} /></label><button type="button" onClick={() => setSelected(moment.id)}>Edit</button></div></div>
                 </article>) : <div className="empty-state"><h4>A clear page.</h4><p>Add a care idea below to begin a new rhythm.</p></div>}</div>
                 <div className="add-panel"><div><span className="eyebrow">ADD A LITTLE MOMENT</span><h4>Make space for care.</h4></div><div className="add-controls"><label>Care idea<select value={templateId} onChange={(event) => setTemplateId(event.target.value)}>{available.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label><label>Start time<input type="time" step={900} value={time} onChange={(event) => setTime(event.target.value)} /></label><button type="button" onClick={add}>Add to day <span aria-hidden="true">+</span></button></div><button className="suggest-time" type="button" onClick={suggestTime}>Find an open time <span aria-hidden="true">↗</span></button></div>
-                <div className="day-actions"><button type="button" onClick={() => download(`fieldnote-${companionId}-${date}.json`, exportDay(day))}>Download day ↗</button><label className="import-action">Import day<input type="file" accept="application/json,.json" onChange={(event) => { void importPlan(event.target.files?.[0]); event.target.value = ""; }} /></label><button type="button" onClick={() => resetDialog.current?.showModal()}>Restore example day</button></div>
+                <div className="day-actions"><button type="button" onClick={copyTomorrow}>Copy to tomorrow ↗</button><button type="button" onClick={() => download(`fieldnote-${companionId}-${date}.json`, exportDay(day))}>Download day ↗</button><label className="import-action">Import day<input type="file" accept="application/json,.json" onChange={(event) => { void importPlan(event.target.files?.[0]); event.target.value = ""; }} /></label><button type="button" onClick={() => resetDialog.current?.showModal()}>Restore example day</button></div>
               </>}
             </>}
             {view === "notebook" && <div className="notebook-panel"><span className="eyebrow">02 / NOTES & REFLECTIONS</span><h3>The things you noticed.</h3><p>Remember an appetite, a new favourite game or just a quiet moment. This is a personal note, not a medical record.</p><label htmlFor="journal">A note for {companion.name} on {date || "today"}</label><textarea id="journal" maxLength={2000} value={journal} onChange={(event) => setJournal(event.target.value)} placeholder="Perhaps the walk was slower today, or the window perch was the favourite place…" /><div className="notebook-actions"><span>{journal.length} / 2000 characters · {day && journal !== day.journal ? "Unsaved changes" : "Saved"}</span><button type="button" onClick={saveJournal} disabled={!day || journal === day.journal}>Save note</button></div></div>}

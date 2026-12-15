@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { addMoment, createDay, editMoment, findOpenSlot, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } = require("../.test-dist/rhythm.js");
+const { addMoment, copyDayTo, createDay, editMoment, findOpenSlot, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } = require("../.test-dist/rhythm.js");
 
 test("valid dates and readable clock labels", () => {
   assert.equal(isDateKey("2026-12-14"), true);
@@ -44,4 +44,15 @@ test("open-time suggestion respects existing moments and duration", () => {
   assert.equal(findOpenSlot(day, 0), null);
   const full = { ...day, moments: [{ ...day.moments[0], minute: 360, duration: 960 }] };
   assert.equal(findOpenSlot(full, 15), null);
+});
+
+test("copying a rhythm preserves its times without carrying completion or notes", () => {
+  const first = createDay("2026-12-14", "juniper");
+  first.journal = "Yesterday was quieter.";
+  const next = copyDayTo(toggleMoment(first, first.moments[0].id), "2026-12-15");
+  assert.equal(next.date, "2026-12-15");
+  assert.deepEqual(next.moments.map((moment) => moment.minute), first.moments.map((moment) => moment.minute));
+  assert.equal(next.moments.some((moment) => moment.done), false);
+  assert.equal(next.journal, "");
+  assert.throws(() => copyDayTo(first, first.date));
 });

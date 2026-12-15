@@ -25,6 +25,15 @@ export function createDay(date: string, companionId: CompanionId): CareDay {
   return { date, companionId, moments: starterMoments(companionId), journal: "", updatedAt: new Date().toISOString() };
 }
 
+export function copyDayTo(day: CareDay, date: string): CareDay {
+  if (!isDateKey(date) || date === day.date) throw new Error("Choose a different valid day.");
+  return {
+    date, companionId: day.companionId,
+    moments: day.moments.map((moment) => ({ ...moment, done: false })),
+    journal: "", updatedAt: new Date().toISOString()
+  };
+}
+
 export function sortedMoments(moments: CareMoment[]): CareMoment[] {
   return [...moments].sort((a, b) => a.minute - b.minute || a.id.localeCompare(b.id));
 }
