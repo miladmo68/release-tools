@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { companions, kindLabels, templatesFor } from "@/lib/catalog";
-import { addMoment, createDay, editMoment, findOpenSlot, formatTime, moveMoment, removeMoment, rhythmReport, toggleMoment } from "@/lib/rhythm";
+import { addMoment, createDay, editMoment, findOpenSlot, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } from "@/lib/rhythm";
 import { clearDay, exportDay, loadDay, saveDay } from "@/lib/storage";
 import type { CareDay, CareMoment, CompanionId } from "@/lib/types";
 
@@ -90,6 +90,19 @@ export default function FieldnoteStudio() {
     setNotice(`An open ${template.duration}-minute space begins at ${formatTime(slot)}. Add it when ready.`);
   }
 
+  function chooseDate(next: string) {
+    if (!isDateKey(next)) { setNotice("Choose a valid calendar day."); return; }
+    setDay(null);
+    setDate(next);
+  }
+
+  function adjacentDate(delta: number) {
+    if (!isDateKey(date)) return;
+    const next = new Date(`${date}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + delta);
+    chooseDate(next.toISOString().slice(0, 10));
+  }
+
   function move(moment: CareMoment, value: string) {
     if (!day) return;
     const [hours, minutes] = value.split(":").map(Number);
@@ -156,7 +169,7 @@ export default function FieldnoteStudio() {
           </aside>
           <div className="workspace-main">
             {view === "day" && <>
-              <div className="panel-head"><div><span className="eyebrow">01 / THE DAY</span><h3>Today, in good company.</h3></div><label className="date-field">Choose a date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} aria-label="Care plan date" /></label></div>
+              <div className="panel-head"><div><span className="eyebrow">01 / THE DAY</span><h3>A day in good company.</h3></div><div className="date-navigation"><button type="button" aria-label="Previous day" onClick={() => adjacentDate(-1)}>←</button><label className="date-field">Choose a date<input type="date" value={date} onChange={(event) => chooseDate(event.target.value)} aria-label="Care plan date" /></label><button type="button" aria-label="Next day" onClick={() => adjacentDate(1)}>→</button></div></div>
               {!day ? <p className="loading-state" role="status">Opening your care notebook…</p> : <>
                 <div className="rhythm-summary"><div><strong>{report?.count ?? 0}</strong><span>care moments</span></div><div><strong>{report?.completed ?? 0}</strong><span>remembered today</span></div><div><strong>{report?.openWindow}</strong><span>longest open window</span></div></div>
                 <div className="timeline" aria-label="Care moments for the selected day">{day.moments.length ? day.moments.map((moment, index) => <article className={`moment ${moment.done ? "done" : ""}`} key={moment.id}>
