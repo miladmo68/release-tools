@@ -48,6 +48,12 @@ export default function FieldnoteStudio() {
 
   useEffect(() => { setDate(localToday()); }, []);
   useEffect(() => {
+    if (!day || journal === day.journal) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [day, journal]);
+  useEffect(() => {
     if (!date) return;
     try {
       const loaded = loadDay(window.localStorage, date, companionId);
@@ -92,8 +98,18 @@ export default function FieldnoteStudio() {
 
   function chooseDate(next: string) {
     if (!isDateKey(next)) { setNotice("Choose a valid calendar day."); return; }
+    if (next === date) return;
+    if (day && journal !== day.journal && !window.confirm("Discard the unsaved notebook entry for this day?")) return;
     setDay(null);
     setDate(next);
+  }
+
+  function chooseCompanion(next: CompanionId) {
+    if (next === companionId) return;
+    if (day && journal !== day.journal && !window.confirm("Discard the unsaved notebook entry for this companion?")) return;
+    setDay(null);
+    setCompanionId(next);
+    setTemplateId(next === "fig" ? "wand" : "puzzle");
   }
 
   function adjacentDate(delta: number) {
@@ -158,7 +174,7 @@ export default function FieldnoteStudio() {
       <section className="studio" id="studio" aria-labelledby="studio-heading">
         <div className="section-intro"><div><span className="eyebrow">YOUR COMPANION, YOUR PACE</span><h2 id="studio-heading">A day worth <em>remembering.</em></h2></div><p>Start with an illustrative day, then make it your own. Everything stays in this browser unless you export it.</p></div>
         <div className="companion-bar" role="group" aria-label="Choose a companion">
-          {companions.map((pet) => <button key={pet.id} type="button" className={`companion-option ${companionId === pet.id ? "selected" : ""}`} aria-pressed={companionId === pet.id} onClick={() => { setCompanionId(pet.id); setTemplateId(pet.id === "fig" ? "wand" : "puzzle"); }}><img src={`${assetBase}${pet.portrait}`} alt="" /><span><strong>{pet.name}</strong><small>{pet.species === "dog" ? "A good dog" : "A curious cat"}</small></span><span className="option-check" aria-hidden="true">{companionId === pet.id ? "✓" : "+"}</span></button>)}
+          {companions.map((pet) => <button key={pet.id} type="button" className={`companion-option ${companionId === pet.id ? "selected" : ""}`} aria-pressed={companionId === pet.id} onClick={() => chooseCompanion(pet.id)}><img src={`${assetBase}${pet.portrait}`} alt="" /><span><strong>{pet.name}</strong><small>{pet.species === "dog" ? "A good dog" : "A curious cat"}</small></span><span className="option-check" aria-hidden="true">{companionId === pet.id ? "✓" : "+"}</span></button>)}
           <span className="demo-note">Fictional companions · editorial pet photography</span>
         </div>
 
@@ -180,7 +196,7 @@ export default function FieldnoteStudio() {
                 <div className="day-actions"><button type="button" onClick={() => download(`fieldnote-${companionId}-${date}.json`, exportDay(day))}>Download day ↗</button><button type="button" onClick={() => resetDialog.current?.showModal()}>Restore example day</button></div>
               </>}
             </>}
-            {view === "notebook" && <div className="notebook-panel"><span className="eyebrow">02 / NOTES & REFLECTIONS</span><h3>The things you noticed.</h3><p>Remember an appetite, a new favourite game or just a quiet moment. This is a personal note, not a medical record.</p><label htmlFor="journal">A note for {companion.name} on {date || "today"}</label><textarea id="journal" maxLength={2000} value={journal} onChange={(event) => setJournal(event.target.value)} placeholder="Perhaps the walk was slower today, or the window perch was the favourite place…" /><div className="notebook-actions"><span>{journal.length} / 2000 characters</span><button type="button" onClick={saveJournal} disabled={!day}>Save note</button></div></div>}
+            {view === "notebook" && <div className="notebook-panel"><span className="eyebrow">02 / NOTES & REFLECTIONS</span><h3>The things you noticed.</h3><p>Remember an appetite, a new favourite game or just a quiet moment. This is a personal note, not a medical record.</p><label htmlFor="journal">A note for {companion.name} on {date || "today"}</label><textarea id="journal" maxLength={2000} value={journal} onChange={(event) => setJournal(event.target.value)} placeholder="Perhaps the walk was slower today, or the window perch was the favourite place…" /><div className="notebook-actions"><span>{journal.length} / 2000 characters · {day && journal !== day.journal ? "Unsaved changes" : "Saved"}</span><button type="button" onClick={saveJournal} disabled={!day || journal === day.journal}>Save note</button></div></div>}
             {view === "library" && <div className="library-panel"><span className="eyebrow">03 / CARE LIBRARY</span><h3>Ideas for the in-between.</h3><p>Small, flexible prompts for ordinary care. Pick one and place it into the day at a time that works.</p><div className="library-grid">{available.map((item, index) => <article key={item.id} className="idea-card"><span>0{index + 1} / {kindLabels[item.kind]}</span><h4>{item.title}</h4><p>{item.hint}</p><button type="button" onClick={() => { setTemplateId(item.id); setView("day"); setNotice(`${item.title} selected. Choose a time and add it below.`); }}>Add this idea ↗</button></article>)}</div></div>}
           </div>
         </div>
