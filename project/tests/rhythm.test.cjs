@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { addMoment, createDay, editMoment, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } = require("../.test-dist/rhythm.js");
+const { addMoment, createDay, editMoment, findOpenSlot, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } = require("../.test-dist/rhythm.js");
 
 test("valid dates and readable clock labels", () => {
   assert.equal(isDateKey("2026-12-14"), true);
@@ -36,4 +36,12 @@ test("move, edit, complete and remove preserve plan rules", () => {
   const done = toggleMoment(edited.day, id);
   assert.equal(rhythmReport(done).completed, 1);
   assert.equal(removeMoment(done, id).moments.length, 4);
+});
+
+test("open-time suggestion respects existing moments and duration", () => {
+  const day = createDay("2026-12-14", "juniper");
+  assert.equal(findOpenSlot(day, 35, 540), 495);
+  assert.equal(findOpenSlot(day, 0), null);
+  const full = { ...day, moments: [{ ...day.moments[0], minute: 360, duration: 960 }] };
+  assert.equal(findOpenSlot(full, 15), null);
 });

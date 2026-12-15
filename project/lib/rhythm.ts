@@ -35,11 +35,22 @@ function overlap(left: CareMoment, right: CareMoment): boolean {
 
 export function validateMoment(candidate: CareMoment, others: CareMoment[]): string | null {
   if (!candidate.title.trim()) return "Give this moment a name.";
+  if (candidate.title.length > 80 || candidate.note.length > 500) return "Keep the name and note within their limits.";
   if (!Number.isInteger(candidate.minute) || candidate.minute % MINUTE_STEP !== 0) return "Choose a 15-minute time slot.";
   if (!Number.isInteger(candidate.duration) || candidate.duration < 15 || candidate.duration > 180) return "Duration must be between 15 minutes and 3 hours.";
   if (candidate.minute < DAY_START || candidate.minute + candidate.duration > DAY_END) return "Keep moments between 6:00am and 10:00pm.";
   if (others.some((item) => overlap(candidate, item))) return "That time overlaps another care moment.";
   return null;
+}
+
+/** Find the nearest available quarter-hour start, preferring the requested time. */
+export function findOpenSlot(day: CareDay, duration: number, preferred = 9 * 60): number | null {
+  if (!Number.isInteger(duration) || duration < 15 || duration > 180) return null;
+  const candidateTimes: number[] = [];
+  for (let minute = DAY_START; minute + duration <= DAY_END; minute += MINUTE_STEP) candidateTimes.push(minute);
+  candidateTimes.sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred) || a - b);
+  const probe: CareMoment = { id: "slot-probe", companionId: day.companionId, kind: "play", title: "Open time", minute: 0, duration, note: "", done: false };
+  return candidateTimes.find((minute) => !validateMoment({ ...probe, minute }, day.moments)) ?? null;
 }
 
 function updated(day: CareDay, moments: CareMoment[]): CareDay {
