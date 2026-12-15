@@ -111,11 +111,11 @@ export default function FieldnoteStudio() {
     else setNotice(result.reason);
   }
 
-  function edit(moment: CareMoment, patch: Pick<CareMoment, "title" | "duration" | "note">) {
-    if (!day) return;
+  function edit(moment: CareMoment, patch: Pick<CareMoment, "title" | "duration" | "note">): string | null {
+    if (!day) return "The day is still loading. Try again.";
     const result = editMoment(day, moment.id, patch);
-    if (result.ok) update(result.day, "Care moment updated.");
-    else setNotice(result.reason);
+    if (result.ok) { update(result.day, "Care moment updated."); return null; }
+    return result.reason;
   }
 
   function reset() {
@@ -190,15 +190,22 @@ export default function FieldnoteStudio() {
     <footer><span className="brand">fieldnote<span className="brand-period">.</span></span><span>An everyday care notebook · illustrative demo</span><a href="#top">Back to top ↑</a></footer>
     <p className="sr-only" role="status" aria-live="polite">{notice}</p>{notice && <div className="toast" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}>×</button></div>}
     <dialog ref={resetDialog} className="reset-dialog" onClick={(event) => { if (event.target === resetDialog.current) resetDialog.current?.close(); }}><h3>Restore the example day?</h3><p>Your changes to this date and companion will be removed from this browser.</p><div><button type="button" onClick={() => resetDialog.current?.close()}>Keep my day</button><button type="button" onClick={reset}>Restore example</button></div></dialog>
-    {selectedMoment && <MomentEditor moment={selectedMoment} onClose={() => setSelected(null)} onSave={(patch) => { edit(selectedMoment, patch); setSelected(null); }} onRemove={() => { if (day) { update(removeMoment(day, selectedMoment.id), "Care moment removed."); setSelected(null); } }} />}
+    {selectedMoment && <MomentEditor moment={selectedMoment} onClose={() => setSelected(null)} onSave={(patch) => edit(selectedMoment, patch)} onRemove={() => { if (day) { update(removeMoment(day, selectedMoment.id), "Care moment removed."); setSelected(null); } }} />}
   </div>;
 }
 
-function MomentEditor({ moment, onClose, onSave, onRemove }: { moment: CareMoment; onClose: () => void; onSave: (patch: Pick<CareMoment, "title" | "duration" | "note">) => void; onRemove: () => void }) {
+function MomentEditor({ moment, onClose, onSave, onRemove }: { moment: CareMoment; onClose: () => void; onSave: (patch: Pick<CareMoment, "title" | "duration" | "note">) => string | null; onRemove: () => void }) {
   const [title, setTitle] = useState(moment.title);
   const [duration, setDuration] = useState(moment.duration);
   const [note, setNote] = useState(moment.note);
+  const [error, setError] = useState("");
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
-  return <dialog ref={ref} className="editor-dialog" onClose={onClose} onClick={(event) => { if (event.target === ref.current) ref.current.close(); }}><span className="eyebrow">EDIT CARE MOMENT</span><h3>Make it yours.</h3><label>Moment name<input value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} /></label><label>Minutes<input type="number" min={15} max={180} step={15} value={duration} onChange={(event) => setDuration(Number(event.target.value))} /></label><label>Note<textarea value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label><div className="editor-actions"><button type="button" onClick={onRemove}>Remove</button><button type="button" onClick={() => ref.current?.close()}>Cancel</button><button type="button" onClick={() => onSave({ title, duration, note })}>Save moment</button></div></dialog>;
+  function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const reason = onSave({ title, duration, note });
+    if (reason) setError(reason);
+    else ref.current?.close();
+  }
+  return <dialog ref={ref} className="editor-dialog" aria-labelledby="editor-title" onClose={onClose} onClick={(event) => { if (event.target === ref.current) ref.current.close(); }}><form onSubmit={save}><span className="eyebrow">EDIT CARE MOMENT</span><h3 id="editor-title">Make it yours.</h3><label>Moment name<input required value={title} maxLength={80} onChange={(event) => { setTitle(event.target.value); setError(""); }} /></label><label>Minutes<input required type="number" min={15} max={180} value={duration} onChange={(event) => { setDuration(Number(event.target.value)); setError(""); }} /></label><label>Note<textarea value={note} maxLength={500} onChange={(event) => { setNote(event.target.value); setError(""); }} /></label>{error && <p className="editor-error" role="alert">{error}</p>}<div className="editor-actions"><button type="button" onClick={onRemove}>Remove</button><button type="button" onClick={() => ref.current?.close()}>Cancel</button><button type="submit">Save moment</button></div></form></dialog>;
 }

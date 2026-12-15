@@ -9,3 +9,4 @@
 .suggest-time{margin-top:17px;border:0;background:transparent;color:#795064;padding:5px 0;font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:4px}.suggest-time:hover{color:var(--mulberry)}
 .date-navigation{display:flex;align-items:end;gap:8px}.date-navigation>button{width:38px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--linen);color:var(--mulberry);font-weight:700}.date-navigation>button:hover{background:#ead0d1}
 @media(max-width:480px){.date-navigation{width:100%}.date-navigation .date-field{flex:1;min-width:0}.date-navigation>button{flex:0 0 38px}}
+.editor-dialog form>label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:700;margin:16px 0}.editor-error{margin:12px 0;color:#9b334e;font-size:12px;line-height:1.5}
