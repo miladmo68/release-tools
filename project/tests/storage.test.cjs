@@ -30,3 +30,12 @@ test("rejects malformed and overlapping stored data", () => {
 test("export names the fictional nature of the plan", () => {
   assert.match(exportDay(createDay("2026-12-14", "fig")), /Fictional demonstration data/);
 });
+
+test("downloaded days can be restored only to their own date and companion", () => {
+  const day = createDay("2026-12-14", "fig");
+  day.journal = "Enjoyed the window perch.";
+  const file = exportDay(day);
+  assert.equal(parseDay(file, day.date, "fig")?.journal, day.journal);
+  assert.equal(parseDay(file, "2026-12-15", "fig"), null);
+  assert.equal(parseDay(file, day.date, "juniper"), null);
+});
