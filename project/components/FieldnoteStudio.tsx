@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { companions, kindLabels, templatesFor } from "@/lib/catalog";
-import { addMoment, createDay, editMoment, formatTime, moveMoment, removeMoment, rhythmReport, toggleMoment } from "@/lib/rhythm";
+import { addMoment, createDay, editMoment, findOpenSlot, formatTime, moveMoment, removeMoment, rhythmReport, toggleMoment } from "@/lib/rhythm";
 import { clearDay, exportDay, loadDay, saveDay } from "@/lib/storage";
 import type { CareDay, CareMoment, CompanionId } from "@/lib/types";
 
@@ -79,6 +79,17 @@ export default function FieldnoteStudio() {
     setView("day");
   }
 
+  function suggestTime() {
+    if (!day) return;
+    const template = available.find((item) => item.id === templateId);
+    if (!template) return;
+    const [hours, minutes] = time.split(":").map(Number);
+    const slot = findOpenSlot(day, template.duration, hours * 60 + minutes);
+    if (slot === null) { setNotice("There is no open time for this idea today. Try another day or move a moment."); return; }
+    setTime(`${String(Math.floor(slot / 60)).padStart(2, "0")}:${String(slot % 60).padStart(2, "0")}`);
+    setNotice(`An open ${template.duration}-minute space begins at ${formatTime(slot)}. Add it when ready.`);
+  }
+
   function move(moment: CareMoment, value: string) {
     if (!day) return;
     const [hours, minutes] = value.split(":").map(Number);
@@ -152,7 +163,7 @@ export default function FieldnoteStudio() {
                   <div className="moment-time"><span>{formatTime(moment.minute)}</span><span className="time-line" aria-hidden="true" /></div>
                   <div className="moment-card"><div className="moment-top"><span className="moment-index">0{index + 1} / {kindLabels[moment.kind]}</span><button type="button" className="check-button" aria-pressed={moment.done} aria-label={`${moment.done ? "Mark incomplete" : "Mark complete"}: ${moment.title}`} onClick={() => update(toggleMoment(day, moment.id), moment.done ? "Moment marked as not done." : "A little moment, well done.")}>{moment.done ? "✓ Done" : "Mark done"}</button></div><button type="button" className="moment-title" onClick={() => setSelected(moment.id)}>{moment.title} <span aria-hidden="true">↗</span></button><p>{moment.note}</p><div className="moment-bottom"><span>{moment.duration} min</span><label>Move to <input type="time" step={900} value={`${String(Math.floor(moment.minute / 60)).padStart(2, "0")}:${String(moment.minute % 60).padStart(2, "0")}`} onChange={(event) => move(moment, event.target.value)} /></label><button type="button" onClick={() => setSelected(moment.id)}>Edit</button></div></div>
                 </article>) : <div className="empty-state"><h4>A clear page.</h4><p>Add a care idea below to begin a new rhythm.</p></div>}</div>
-                <div className="add-panel"><div><span className="eyebrow">ADD A LITTLE MOMENT</span><h4>Make space for care.</h4></div><div className="add-controls"><label>Care idea<select value={templateId} onChange={(event) => setTemplateId(event.target.value)}>{available.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label><label>Start time<input type="time" step={900} value={time} onChange={(event) => setTime(event.target.value)} /></label><button type="button" onClick={add}>Add to day <span aria-hidden="true">+</span></button></div></div>
+                <div className="add-panel"><div><span className="eyebrow">ADD A LITTLE MOMENT</span><h4>Make space for care.</h4></div><div className="add-controls"><label>Care idea<select value={templateId} onChange={(event) => setTemplateId(event.target.value)}>{available.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label><label>Start time<input type="time" step={900} value={time} onChange={(event) => setTime(event.target.value)} /></label><button type="button" onClick={add}>Add to day <span aria-hidden="true">+</span></button></div><button className="suggest-time" type="button" onClick={suggestTime}>Find an open time <span aria-hidden="true">↗</span></button></div>
                 <div className="day-actions"><button type="button" onClick={() => download(`fieldnote-${companionId}-${date}.json`, exportDay(day))}>Download day ↗</button><button type="button" onClick={() => resetDialog.current?.showModal()}>Restore example day</button></div>
               </>}
             </>}
