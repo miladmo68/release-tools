@@ -94,6 +94,22 @@ async function check(width, height, name) {
     assert.equal(await page.locator(".moment-card").count(), 6);
     await page.getByRole("button", { name: /Fig A curious cat/ }).click();
     assert.equal(await page.locator(".moment-card").count(), 5);
+    await page.locator(".import-action input").setInputFiles(await download.path());
+    await page.locator(".toast").getByText(/not a valid care day for the selected date and companion/).waitFor();
+    for (let remaining = 5; remaining > 0; remaining--) {
+      await page.locator(".moment-card").first().getByRole("button", { name: "Edit", exact: true }).click();
+      await page.getByRole("dialog", { name: "Make it yours." }).getByRole("button", { name: "Remove" }).click();
+      assert.equal(await page.locator(".moment-card").count(), remaining - 1);
+    }
+    await page.getByRole("heading", { name: "A clear page." }).waitFor();
+    await page.getByRole("button", { name: "Restore example day" }).click();
+    await page.getByRole("dialog", { name: "Restore the example day?" }).getByRole("button", { name: "Restore example" }).click();
+    assert.equal(await page.locator(".moment-card").count(), 5);
+    await page.evaluate(() => localStorage.setItem("fieldnote:v1:fig:2026-12-15", "{broken"));
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("textbox", { name: "Care plan date" }).fill("2026-12-15");
+    await page.getByRole("button", { name: /Fig A curious cat/ }).click();
+    await page.locator(".toast").getByText(/saved day could not be read/).waitFor();
     if (name === "mobile") {
       await checkTouchTargets(page, "day");
       await page.getByRole("button", { name: "Notebook", exact: true }).click();
@@ -120,7 +136,7 @@ async function check(width, height, name) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
       await page.screenshot({ path: join(process.cwd(), "public", "screenshots", "cover.png") });
     }
-    console.log(`${name} ${width}x${height}: navigation, care moments, editor validation, notebook, library, copy, export/import, reset, persistence, images, fonts and overflow passed`);
+    console.log(`${name} ${width}x${height}: navigation, care moments, editor validation, notebook, library, copy, export/import, reset, persistence, empty/error recovery, images, fonts and overflow passed`);
   } finally { await context.close(); }
 }
 
