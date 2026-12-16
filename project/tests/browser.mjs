@@ -111,10 +111,15 @@ async function check(width, height, name) {
     await page.goto(`${origin}${base}/`, { waitUntil: "networkidle" });
     await page.locator(".moment-card").first().waitFor();
     await mkdir(join(process.cwd(), "public", "screenshots"), { recursive: true });
-    await page.evaluate(() => document.querySelector("#studio")?.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.evaluate(target => document.querySelector(target)?.scrollIntoView({ block: "start", behavior: "instant" }), name === "desktop" ? "#studio" : ".workspace-main");
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.activeElement?.blur());
     await page.screenshot({ path: join(process.cwd(), "public", "screenshots", `${name}.png`) });
+    if (name === "desktop") {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await page.screenshot({ path: join(process.cwd(), "public", "screenshots", "cover.png") });
+    }
     console.log(`${name} ${width}x${height}: navigation, care moments, editor validation, notebook, library, copy, export/import, reset, persistence, images, fonts and overflow passed`);
   } finally { await context.close(); }
 }
