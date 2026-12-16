@@ -8,6 +8,15 @@ const origin = "https://fieldnote.test";
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json" };
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
 
+async function checkTouchTargets(page, section) {
+  const small = await page.locator("button, a, input, select, textarea, .import-action").evaluateAll(elements => elements.filter(element => {
+    const style = getComputedStyle(element);
+    const bounds = element.getBoundingClientRect();
+    return style.visibility !== "hidden" && style.display !== "none" && style.opacity !== "0" && bounds.width > 0 && bounds.height > 0 && !element.closest("dialog:not([open])");
+  }).filter(element => element.getBoundingClientRect().height < 44).map(element => `${element.tagName.toLowerCase()} ${element.getAttribute("aria-label") || element.textContent?.trim().slice(0, 30) || element.getAttribute("type")}: ${Math.round(element.getBoundingClientRect().height)}px`));
+  assert.deepEqual(small, [], `${section} has touch targets below 44px`);
+}
+
 async function check(width, height, name) {
   const context = await browser.newContext({ viewport: { width, height }, acceptDownloads: true, reducedMotion: "reduce" });
   const page = await context.newPage();
@@ -62,6 +71,9 @@ async function check(width, height, name) {
     await editor.getByRole("textbox", { name: "Moment name" }).fill("Breakfast ritual");
     await editor.getByRole("button", { name: "Save moment" }).click();
     await editor.waitFor({ state: "hidden" });
+    await page.locator(".moment-card").first().getByRole("button", { name: "Edit", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await editor.waitFor({ state: "hidden" });
     await page.getByRole("button", { name: "Copy to tomorrow" }).click();
     await page.locator(".toast").getByText(/copied to 2026-12-15/).waitFor();
     await page.getByRole("button", { name: "Next day" }).click();
@@ -82,6 +94,13 @@ async function check(width, height, name) {
     assert.equal(await page.locator(".moment-card").count(), 6);
     await page.getByRole("button", { name: /Fig A curious cat/ }).click();
     assert.equal(await page.locator(".moment-card").count(), 5);
+    if (name === "mobile") {
+      await checkTouchTargets(page, "day");
+      await page.getByRole("button", { name: "Notebook", exact: true }).click();
+      await checkTouchTargets(page, "notebook");
+      await page.getByRole("button", { name: "Care library" }).click();
+      await checkTouchTargets(page, "library");
+    }
     await page.getByRole("button", { name: "Back to the day" }).click();
     await page.locator("footer").getByRole("link", { name: "Back to top" }).click();
     assert.equal(errors.length, 0, errors.join("; "));
