@@ -76,6 +76,11 @@ export default function FieldnoteStudio() {
     catch { setNotice(`${message} Browser storage is unavailable; export a copy to keep it.`); }
   }
 
+  function openSection(next: View, scroll = false) {
+    setView(next);
+    if (scroll) window.requestAnimationFrame(scrollToStudio);
+  }
+
   function add() {
     if (!day) return;
     const [hours, minutes] = time.split(":").map(Number);
@@ -182,7 +187,7 @@ export default function FieldnoteStudio() {
       <a className="brand" href="#top" aria-label="Fieldnote, back to top"><span className="brand-mark" aria-hidden="true">f.</span><span>fieldnote<span className="brand-period">.</span></span></a>
       <nav className="main-nav" aria-label="Main navigation">
         {([["day", "The day"], ["notebook", "Notebook"], ["library", "Care library"]] as const).map(([id, label]) =>
-          <button key={id} type="button" className={view === id ? "nav-link active" : "nav-link"} aria-current={view === id ? "page" : undefined} onClick={() => setView(id)}>{label}</button>)}
+          <button key={id} type="button" className={view === id ? "nav-link active" : "nav-link"} aria-current={view === id ? "page" : undefined} onClick={() => openSection(id, true)}>{label}</button>)}
       </nav>
       <span className="topbar-note">A little care, every day.</span>
     </header>
@@ -192,7 +197,7 @@ export default function FieldnoteStudio() {
         <div className="hero-copy"><span className="eyebrow">THE EVERYDAY CARE NOTEBOOK <span aria-hidden="true">✳</span> EST. FOR THE SMALL MOMENTS</span>
           <h1 id="hero-heading">Good days are <em>made of little things.</em></h1>
           <p>Make room for walks, play, a full bowl and the quiet in between. Shape a care rhythm that feels good for your companion and easy to remember.</p>
-          <button className="hero-cta" type="button" onClick={() => { setView("day"); scrollToStudio(); }}>Plan this day <span aria-hidden="true">↗</span></button>
+          <button className="hero-cta" type="button" onClick={() => openSection("day", true)}>Plan this day <span aria-hidden="true">↗</span></button>
           <span className="hero-caption">Thoughtful routines. No pressure to be perfect.</span>
         </div>
         <div className="hero-visual"><div className="portrait-wrap"><img src={`${assetBase}/images/dog.jpg`} alt="Editorial portrait of a golden retriever" /><span className="portrait-label">01 / GOOD COMPANY</span></div><div className="hero-sticker" aria-hidden="true">care<br />looks<br />good<br />on you.</div></div>
@@ -207,7 +212,7 @@ export default function FieldnoteStudio() {
 
         <div className="workspace">
           <aside className="workspace-side"><span className="eyebrow">THE NOTEBOOK</span><h3>{companion.name}&apos;s<br /><em>little rituals.</em></h3><p>{companion.descriptor}</p>
-            <div className="side-tabs" aria-label="Notebook sections">{([["day", "Today’s rhythm"], ["notebook", "Notes & reflections"], ["library", "Care ideas"]] as const).map(([id, label], index) => <button key={id} type="button" className={view === id ? "side-tab active" : "side-tab"} onClick={() => setView(id)}><span>0{index + 1}</span>{label}<span aria-hidden="true">↗</span></button>)}</div>
+            <nav className="side-tabs" aria-label="Notebook sections">{([["day", "Today’s rhythm"], ["notebook", "Notes & reflections"], ["library", "Care ideas"]] as const).map(([id, label], index) => <button key={id} type="button" className={view === id ? "side-tab active" : "side-tab"} aria-current={view === id ? "page" : undefined} onClick={() => openSection(id)}><span>0{index + 1}</span>{label}<span aria-hidden="true">↗</span></button>)}</nav>
             <div className="side-quote">“The ordinary days are the ones that add up.”</div>
           </aside>
           <div className="workspace-main">
@@ -228,7 +233,7 @@ export default function FieldnoteStudio() {
           </div>
         </div>
       </section>
-      <section className="closing"><span className="eyebrow">FOR THE DAYS YOU SHARE</span><h2>Every little thing <em>is a big thing.</em></h2><p>Fieldnote is a fictional design study. It saves only in your browser and offers no bookings, diagnosis or professional animal-care advice.</p><button type="button" onClick={() => { setView("day"); scrollToStudio(); }}>Back to the day ↗</button></section>
+      <section className="closing"><span className="eyebrow">FOR THE DAYS YOU SHARE</span><h2>Every little thing <em>is a big thing.</em></h2><p>Fieldnote is a fictional design study. It saves only in your browser and offers no bookings, diagnosis or professional animal-care advice.</p><button type="button" onClick={() => openSection("day", true)}>Back to the day ↗</button></section>
     </main>
     <footer><span className="brand">fieldnote<span className="brand-period">.</span></span><span>An everyday care notebook · illustrative demo</span><a href="#top">Back to top ↑</a></footer>
     <p className="sr-only" role="status" aria-live="polite">{notice}</p>{notice && <div className="toast" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}>×</button></div>}
