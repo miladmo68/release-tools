@@ -1,11 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createDay } = require("../.test-dist/rhythm.js");
-const { clearDay, exportDay, loadDay, parseDay, saveDay, storageKey } = require("../.test-dist/storage.js");
+const { clearDay, exportDay, loadDay, parseDay, savedDates, saveDay, storageKey } = require("../.test-dist/storage.js");
 
 function memoryStore() {
   const data = new Map();
-  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: (key) => data.delete(key) };
+  return { get length() { return data.size; }, key: (index) => [...data.keys()][index] ?? null, getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: (key) => data.delete(key) };
 }
 
 test("saves a companion's day without crossing into another companion", () => {
@@ -38,4 +38,13 @@ test("downloaded days can be restored only to their own date and companion", () 
   assert.equal(parseDay(file, day.date, "fig")?.journal, day.journal);
   assert.equal(parseDay(file, "2026-12-15", "fig"), null);
   assert.equal(parseDay(file, day.date, "juniper"), null);
+});
+
+test("recent pages list only valid saved days for the chosen companion", () => {
+  const storage = memoryStore();
+  saveDay(storage, createDay("2026-12-14", "juniper"));
+  saveDay(storage, createDay("2026-12-16", "juniper"));
+  saveDay(storage, createDay("2026-12-15", "fig"));
+  storage.setItem(storageKey("2026-12-17", "juniper"), "broken");
+  assert.deepEqual(savedDates(storage, "juniper"), ["2026-12-16", "2026-12-14"]);
 });

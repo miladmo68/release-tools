@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { companions, kindLabels, templatesFor } from "@/lib/catalog";
 import { addMoment, copyDayTo, createDay, editMoment, findOpenSlot, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } from "@/lib/rhythm";
-import { clearDay, exportDay, loadDay, parseDay, saveDay, storageKey } from "@/lib/storage";
+import { clearDay, exportDay, loadDay, parseDay, savedDates, saveDay, storageKey } from "@/lib/storage";
 import type { CareDay, CareMoment, CompanionId } from "@/lib/types";
 
 type View = "day" | "notebook" | "library";
@@ -38,6 +38,7 @@ export default function FieldnoteStudio() {
   const [templateId, setTemplateId] = useState("puzzle");
   const [time, setTime] = useState("11:00");
   const [journal, setJournal] = useState("");
+  const [recentDates, setRecentDates] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const resetDialog = useRef<HTMLDialogElement>(null);
 
@@ -59,11 +60,13 @@ export default function FieldnoteStudio() {
       const loaded = loadDay(window.localStorage, date, companionId);
       setDay(loaded.day);
       setJournal(loaded.day.journal);
+      setRecentDates(savedDates(window.localStorage, companionId));
       setNotice(loaded.recovered ? "A saved day could not be read, so a fresh plan was opened." : "");
     } catch {
       const fresh = createDay(date, companionId);
       setDay(fresh);
       setJournal(fresh.journal);
+      setRecentDates([]);
       setNotice("Browser storage is unavailable. You can still plan and export this day.");
     }
     setSelected(null);
@@ -72,7 +75,7 @@ export default function FieldnoteStudio() {
   function update(next: CareDay, message: string) {
     setDay(next);
     setNotice(message);
-    try { saveDay(window.localStorage, next); }
+    try { saveDay(window.localStorage, next); setRecentDates(savedDates(window.localStorage, companionId)); }
     catch { setNotice(`${message} Browser storage is unavailable; export a copy to keep it.`); }
   }
 
@@ -102,11 +105,12 @@ export default function FieldnoteStudio() {
   }
 
   function chooseDate(next: string) {
-    if (!isDateKey(next)) { setNotice("Choose a valid calendar day."); return; }
-    if (next === date) return;
-    if (day && journal !== day.journal && !window.confirm("Discard the unsaved notebook entry for this day?")) return;
+    if (!isDateKey(next)) { setNotice("Choose a valid calendar day."); return false; }
+    if (next === date) return true;
+    if (day && journal !== day.journal && !window.confirm("Discard the unsaved notebook entry for this day?")) return false;
     setDay(null);
     setDate(next);
+    return true;
   }
 
   function chooseCompanion(next: CompanionId) {
@@ -142,7 +146,7 @@ export default function FieldnoteStudio() {
   function reset() {
     if (!date) return;
     const fresh = createDay(date, companionId);
-    try { clearDay(window.localStorage, date, companionId); } catch { /* planning still works */ }
+    try { clearDay(window.localStorage, date, companionId); setRecentDates(savedDates(window.localStorage, companionId)); } catch { /* planning still works */ }
     setDay(fresh);
     setJournal("");
     setSelected(null);
@@ -152,7 +156,9 @@ export default function FieldnoteStudio() {
 
   function saveJournal() {
     if (!day) return;
-    update({ ...day, journal: journal.trim().slice(0, 2000), updatedAt: new Date().toISOString() }, "Notebook entry saved in this browser.");
+    const normalized = journal.trim().slice(0, 2000);
+    setJournal(normalized);
+    update({ ...day, journal: normalized, updatedAt: new Date().toISOString() }, "Notebook entry saved in this browser.");
   }
 
   async function importPlan(file: File | undefined) {
@@ -178,6 +184,7 @@ export default function FieldnoteStudio() {
         return;
       }
       saveDay(window.localStorage, copyDayTo(day, nextDate));
+      setRecentDates(savedDates(window.localStorage, companionId));
       setNotice(`Today's rhythm copied to ${nextDate}. Completed marks and notes were cleared.`);
     } catch { setNotice("Browser storage is unavailable, so this day could not be copied."); }
   }
@@ -228,7 +235,7 @@ export default function FieldnoteStudio() {
                 <div className="day-actions"><button type="button" onClick={copyTomorrow}>Copy to tomorrow ↗</button><button type="button" onClick={() => download(`fieldnote-${companionId}-${date}.json`, exportDay(day))}>Download day ↗</button><label className="import-action">Import day<input type="file" accept="application/json,.json" onChange={(event) => { void importPlan(event.target.files?.[0]); event.target.value = ""; }} /></label><button type="button" onClick={() => resetDialog.current?.showModal()}>Restore example day</button></div>
               </>}
             </>}
-            {view === "notebook" && <div className="notebook-panel"><span className="eyebrow">02 / NOTES & REFLECTIONS</span><h3>The things you noticed.</h3><p>Remember an appetite, a new favourite game or just a quiet moment. This is a personal note, not a medical record.</p><label htmlFor="journal">A note for {companion.name} on {date || "today"}</label><textarea id="journal" maxLength={2000} value={journal} onChange={(event) => setJournal(event.target.value)} placeholder="Perhaps the walk was slower today, or the window perch was the favourite place…" /><div className="notebook-actions"><span>{journal.length} / 2000 characters · {day && journal !== day.journal ? "Unsaved changes" : "Saved"}</span><button type="button" onClick={saveJournal} disabled={!day || journal === day.journal}>Save note</button></div></div>}
+            {view === "notebook" && <div className="notebook-panel"><span className="eyebrow">02 / NOTES & REFLECTIONS</span><h3>The things you noticed.</h3><p>Remember an appetite, a new favourite game or just a quiet moment. This is a personal note, not a medical record.</p><label htmlFor="journal">A note for {companion.name} on {date || "today"}</label><textarea id="journal" maxLength={2000} value={journal} onChange={(event) => setJournal(event.target.value)} placeholder="Perhaps the walk was slower today, or the window perch was the favourite place…" /><div className="notebook-actions"><span>{journal.length} / 2000 characters · {day && journal !== day.journal ? "Unsaved changes" : "Saved"}</span><button type="button" onClick={saveJournal} disabled={!day || journal === day.journal}>Save note</button></div><div className="recent-pages"><h4>Recent pages</h4>{recentDates.length ? <div>{recentDates.slice(0, 6).map((saved) => <button type="button" key={saved} aria-current={saved === date ? "date" : undefined} onClick={() => { if (chooseDate(saved)) setView("day"); }}>{saved}<span aria-hidden="true">↗</span></button>)}</div> : <p>Your saved days will appear here.</p>}</div></div>}
             {view === "library" && <div className="library-panel"><span className="eyebrow">03 / CARE LIBRARY</span><h3>Ideas for the in-between.</h3><p>Small, flexible prompts for ordinary care. Pick one and place it into the day at a time that works.</p><div className="library-grid">{available.map((item, index) => <article key={item.id} className="idea-card"><span>0{index + 1} / {kindLabels[item.kind]}</span><h4>{item.title}</h4><p>{item.hint}</p><button type="button" onClick={() => { setTemplateId(item.id); setView("day"); setNotice(`${item.title} selected. Choose a time and add it below.`); }}>Add this idea ↗</button></article>)}</div></div>}
           </div>
         </div>

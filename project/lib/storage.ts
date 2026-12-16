@@ -10,8 +10,26 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
+export interface StorageIndexLike extends StorageLike {
+  readonly length: number;
+  key(index: number): string | null;
+}
+
 export function storageKey(date: string, companionId: CompanionId): string {
   return `${STORAGE_PREFIX}:${companionId}:${date}`;
+}
+
+export function savedDates(storage: StorageIndexLike, companionId: CompanionId): string[] {
+  const prefix = `${STORAGE_PREFIX}:${companionId}:`;
+  const dates: string[] = [];
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    if (!key?.startsWith(prefix)) continue;
+    const date = key.slice(prefix.length);
+    const raw = storage.getItem(key);
+    if (isDateKey(date) && raw && parseDay(raw, date, companionId)) dates.push(date);
+  }
+  return dates.sort((a, b) => b.localeCompare(a));
 }
 
 function isMoment(value: unknown, companionId: CompanionId): value is CareMoment {

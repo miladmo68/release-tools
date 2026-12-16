@@ -41,9 +41,11 @@ async function check(width, height, name) {
     assert.equal(await date.inputValue(), "2026-12-14");
 
     await page.getByRole("button", { name: "Notebook", exact: true }).click();
+    await page.getByText("Your saved days will appear here.").waitFor();
     await page.getByRole("textbox", { name: /A note for Juniper/ }).fill("A calmer afternoon with a long rest.");
     await page.getByRole("button", { name: "Save note" }).click();
     await page.getByText(/characters · Saved/).waitFor();
+    await page.locator(".recent-pages").getByRole("button", { name: "2026-12-14" }).click();
     await page.getByRole("button", { name: "Care library" }).click();
     await page.getByRole("button", { name: "Add this idea" }).first().click();
     await page.getByRole("button", { name: "Find an open time" }).click();
