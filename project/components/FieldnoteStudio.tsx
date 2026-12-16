@@ -232,7 +232,7 @@ export default function FieldnoteStudio() {
     </main>
     <footer><span className="brand">fieldnote<span className="brand-period">.</span></span><span>An everyday care notebook · illustrative demo</span><a href="#top">Back to top ↑</a></footer>
     <p className="sr-only" role="status" aria-live="polite">{notice}</p>{notice && <div className="toast" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}>×</button></div>}
-    <dialog ref={resetDialog} className="reset-dialog" onClick={(event) => { if (event.target === resetDialog.current) resetDialog.current?.close(); }}><h3>Restore the example day?</h3><p>Your changes to this date and companion will be removed from this browser.</p><div><button type="button" onClick={() => resetDialog.current?.close()}>Keep my day</button><button type="button" onClick={reset}>Restore example</button></div></dialog>
+    <dialog ref={resetDialog} className="reset-dialog" aria-labelledby="reset-title" onClick={(event) => { if (event.target === resetDialog.current) resetDialog.current?.close(); }}><h3 id="reset-title">Restore the example day?</h3><p>Your changes to this date and companion will be removed from this browser.</p><div><button type="button" onClick={() => resetDialog.current?.close()}>Keep my day</button><button type="button" onClick={reset}>Restore example</button></div></dialog>
     {selectedMoment && <MomentEditor moment={selectedMoment} onClose={() => setSelected(null)} onSave={(patch) => edit(selectedMoment, patch)} onRemove={() => { if (day) { update(removeMoment(day, selectedMoment.id), "Care moment removed."); setSelected(null); } }} />}
   </div>;
 }
