@@ -44,6 +44,11 @@ async function check(width, height, name) {
     const date = page.getByRole("textbox", { name: "Care plan date" });
     await date.fill("2026-12-14");
     assert.equal(await page.locator(".moment-card").count(), 5);
+    assert.equal(await page.locator(".week-days button").count(), 7);
+    await page.locator(".week-days button").nth(2).click();
+    assert.equal(await date.inputValue(), "2026-12-16");
+    await page.locator(".week-days button").first().click();
+    assert.equal(await date.inputValue(), "2026-12-14");
     await page.getByRole("button", { name: "Next day" }).click();
     assert.equal(await date.inputValue(), "2026-12-15");
     await page.getByRole("button", { name: "Previous day" }).click();

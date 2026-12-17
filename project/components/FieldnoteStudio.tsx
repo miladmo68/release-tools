@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { companions, kindLabels, templatesFor } from "@/lib/catalog";
 import { addMoment, copyDayTo, createDay, editMoment, findOpenSlot, formatTime, isDateKey, moveMoment, removeMoment, rhythmReport, toggleMoment } from "@/lib/rhythm";
 import { clearDay, exportDay, loadDay, parseDay, savedDates, saveDay, storageKey } from "@/lib/storage";
+import { weekDates, weekEntries, type WeekEntry } from "@/lib/week";
 import type { CareDay, CareMoment, CompanionId, DayFeeling } from "@/lib/types";
 
 type View = "day" | "notebook" | "library";
@@ -43,6 +44,7 @@ export default function FieldnoteStudio() {
   const [time, setTime] = useState("11:00");
   const [journal, setJournal] = useState("");
   const [recentDates, setRecentDates] = useState<string[]>([]);
+  const [week, setWeek] = useState<WeekEntry[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const resetDialog = useRef<HTMLDialogElement>(null);
 
@@ -65,12 +67,14 @@ export default function FieldnoteStudio() {
       setDay(loaded.day);
       setJournal(loaded.day.journal);
       setRecentDates(savedDates(window.localStorage, companionId));
+      setWeek(weekEntries(window.localStorage, date, companionId));
       setNotice(loaded.recovered ? "A saved day could not be read, so a fresh plan was opened." : "");
     } catch {
       const fresh = createDay(date, companionId);
       setDay(fresh);
       setJournal(fresh.journal);
       setRecentDates([]);
+      setWeek(weekDates(date).map(item => ({ date: item, saved: false, completed: 0, total: 0, feeling: null })));
       setNotice("Browser storage is unavailable. You can still plan and export this day.");
     }
     setSelected(null);
@@ -79,7 +83,7 @@ export default function FieldnoteStudio() {
   function update(next: CareDay, message: string) {
     setDay(next);
     setNotice(message);
-    try { saveDay(window.localStorage, next); setRecentDates(savedDates(window.localStorage, companionId)); }
+    try { saveDay(window.localStorage, next); setRecentDates(savedDates(window.localStorage, companionId)); setWeek(weekEntries(window.localStorage, date, companionId)); }
     catch { setNotice(`${message} Browser storage is unavailable; export a copy to keep it.`); }
   }
 
@@ -150,7 +154,7 @@ export default function FieldnoteStudio() {
   function reset() {
     if (!date) return;
     const fresh = createDay(date, companionId);
-    try { clearDay(window.localStorage, date, companionId); setRecentDates(savedDates(window.localStorage, companionId)); } catch { /* planning still works */ }
+    try { clearDay(window.localStorage, date, companionId); setRecentDates(savedDates(window.localStorage, companionId)); setWeek(weekEntries(window.localStorage, date, companionId)); } catch { /* planning still works */ }
     setDay(fresh);
     setJournal("");
     setSelected(null);
@@ -189,6 +193,7 @@ export default function FieldnoteStudio() {
       }
       saveDay(window.localStorage, copyDayTo(day, nextDate));
       setRecentDates(savedDates(window.localStorage, companionId));
+      setWeek(weekEntries(window.localStorage, date, companionId));
       setNotice(`Today's rhythm copied to ${nextDate}. Completed marks and notes were cleared.`);
     } catch { setNotice("Browser storage is unavailable, so this day could not be copied."); }
   }
@@ -220,6 +225,8 @@ export default function FieldnoteStudio() {
           {companions.map((pet) => <button key={pet.id} type="button" className={`companion-option ${companionId === pet.id ? "selected" : ""}`} aria-pressed={companionId === pet.id} onClick={() => chooseCompanion(pet.id)}><img src={`${assetBase}${pet.portrait}`} alt="" /><span><strong>{pet.name}</strong><small>{pet.species === "dog" ? "A good dog" : "A curious cat"}</small></span><span className="option-check" aria-hidden="true">{companionId === pet.id ? "✓" : "+"}</span></button>)}
           <span className="demo-note">Fictional companions · editorial pet photography</span>
         </div>
+
+        <div className="week-strip"><div className="week-intro"><span className="eyebrow">THE WEEK IN LITTLE MOMENTS</span><strong>{week.filter(item => item.saved).length} saved {week.filter(item => item.saved).length === 1 ? "day" : "days"}</strong></div><div className="week-days" role="group" aria-label="Choose a care day this week">{week.map((item, index) => <button key={item.date} type="button" className={item.date === date ? "selected" : ""} aria-pressed={item.date === date} aria-label={`${item.date}, ${item.saved ? `${item.completed} of ${item.total} moments remembered` : "no saved plan"}`} onClick={() => chooseDate(item.date)}><span>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][index]}</span><strong>{Number(item.date.slice(-2))}</strong><small>{item.saved ? `${item.completed}/${item.total}` : "·"}</small></button>)}</div></div>
 
         <div className="workspace">
           <aside className="workspace-side"><span className="eyebrow">THE NOTEBOOK</span><h3>{companion.name}&apos;s<br /><em>little rituals.</em></h3><p>{companion.descriptor}</p>
