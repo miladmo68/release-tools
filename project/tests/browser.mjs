@@ -51,6 +51,8 @@ async function check(width, height, name) {
 
     await page.getByRole("button", { name: "Notebook", exact: true }).click();
     await page.getByText("Your saved days will appear here.").waitFor();
+    await page.getByRole("button", { name: "Playful" }).click();
+    assert.equal(await page.getByRole("button", { name: "Playful" }).getAttribute("aria-pressed"), "true");
     await page.getByRole("textbox", { name: /A note for Juniper/ }).fill("A calmer afternoon with a long rest.");
     await page.getByRole("button", { name: "Save note" }).click();
     await page.getByText(/characters · Saved/).waitFor();
