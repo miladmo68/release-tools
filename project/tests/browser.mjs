@@ -61,6 +61,11 @@ async function check(width, height, name) {
     await page.getByRole("textbox", { name: /A note for Juniper/ }).fill("A calmer afternoon with a long rest.");
     await page.getByRole("button", { name: "Save note" }).click();
     await page.getByText(/characters · Saved/).waitFor();
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("textbox", { name: "Care plan date" }).fill("2026-12-14");
+    await page.getByRole("button", { name: "Notebook", exact: true }).click();
+    assert.equal(await page.getByRole("button", { name: "Playful" }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("textbox", { name: /A note for Juniper/ }).inputValue(), "A calmer afternoon with a long rest.");
     await page.locator(".recent-pages").getByRole("button", { name: "2026-12-14" }).click();
     await page.getByRole("button", { name: "Care library" }).click();
     await page.getByRole("button", { name: "Add this idea" }).first().click();
@@ -87,6 +92,10 @@ async function check(width, height, name) {
     await page.getByRole("button", { name: "Next day" }).click();
     assert.equal(await page.locator(".moment-card").count(), 6);
     assert.equal(await page.getByRole("button", { name: /Mark complete/ }).count(), 6);
+    await page.getByRole("button", { name: "Notebook", exact: true }).click();
+    assert.equal(await page.getByRole("button", { name: "Playful" }).getAttribute("aria-pressed"), "false");
+    assert.equal(await page.getByRole("textbox", { name: /A note for Juniper/ }).inputValue(), "");
+    await page.getByRole("button", { name: "The day", exact: true }).click();
 
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download day" }).click()]);
     assert.equal(download.suggestedFilename(), "fieldnote-juniper-2026-12-15.json");
