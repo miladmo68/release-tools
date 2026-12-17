@@ -64,6 +64,7 @@ async function check(width, height, name) {
     await page.locator(".recent-pages").getByRole("button", { name: "2026-12-14" }).click();
     await page.getByRole("button", { name: "Care library" }).click();
     await page.getByRole("button", { name: "Add this idea" }).first().click();
+    await page.waitForFunction(() => document.activeElement?.id === "care-idea");
     await page.getByRole("button", { name: "Find an open time" }).click();
     await page.getByRole("button", { name: "Add to day" }).click();
     assert.equal(await page.locator(".moment-card").count(), 6);
