@@ -1,8 +1,9 @@
 import { createDay, isDateKey, validateMoment } from "./rhythm";
-import type { CareDay, CareMoment, CompanionId, MomentKind } from "./types";
+import type { CareDay, CareMoment, CompanionId, DayFeeling, MomentKind } from "./types";
 
 export const STORAGE_PREFIX = "fieldnote:v1";
 const kinds: MomentKind[] = ["meal", "movement", "play", "rest", "grooming"];
+const feelings: DayFeeling[] = ["calm", "playful", "quiet", "full"];
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -48,7 +49,8 @@ export function parseDay(raw: string, date: string, companionId: CompanionId): C
     const day = value as Partial<CareDay>;
     if (day.date !== date || day.companionId !== companionId || !isDateKey(date) ||
       !Array.isArray(day.moments) || day.moments.length > 12 || typeof day.journal !== "string" ||
-      day.journal.length > 2000 || typeof day.updatedAt !== "string") return null;
+      day.journal.length > 2000 || typeof day.updatedAt !== "string" ||
+      (day.feeling !== undefined && day.feeling !== null && !feelings.includes(day.feeling))) return null;
     const ids = new Set<string>();
     const accepted: CareMoment[] = [];
     for (const moment of day.moments) {
@@ -56,7 +58,7 @@ export function parseDay(raw: string, date: string, companionId: CompanionId): C
       ids.add(moment.id);
       accepted.push(moment);
     }
-    return { date, companionId, moments: accepted, journal: day.journal, updatedAt: day.updatedAt };
+    return { date, companionId, moments: accepted, journal: day.journal, feeling: day.feeling ?? null, updatedAt: day.updatedAt };
   } catch {
     return null;
   }

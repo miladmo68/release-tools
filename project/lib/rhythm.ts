@@ -22,7 +22,7 @@ export function isDateKey(value: string): boolean {
 
 export function createDay(date: string, companionId: CompanionId): CareDay {
   if (!isDateKey(date)) throw new Error("Choose a valid calendar day.");
-  return { date, companionId, moments: starterMoments(companionId), journal: "", updatedAt: new Date().toISOString() };
+  return { date, companionId, moments: starterMoments(companionId), journal: "", feeling: null, updatedAt: new Date().toISOString() };
 }
 
 export function copyDayTo(day: CareDay, date: string): CareDay {
@@ -30,7 +30,7 @@ export function copyDayTo(day: CareDay, date: string): CareDay {
   return {
     date, companionId: day.companionId,
     moments: day.moments.map((moment) => ({ ...moment, done: false })),
-    journal: "", updatedAt: new Date().toISOString()
+    journal: "", feeling: null, updatedAt: new Date().toISOString()
   };
 }
 

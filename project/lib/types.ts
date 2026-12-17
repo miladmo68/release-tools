@@ -1,5 +1,6 @@
 export type CompanionId = "juniper" | "fig";
 export type MomentKind = "meal" | "movement" | "play" | "rest" | "grooming";
+export type DayFeeling = "calm" | "playful" | "quiet" | "full";
 
 export type Companion = {
   id: CompanionId;
@@ -26,6 +27,7 @@ export type CareDay = {
   companionId: CompanionId;
   moments: CareMoment[];
   journal: string;
+  feeling: DayFeeling | null;
   updatedAt: string;
 };
 

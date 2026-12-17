@@ -48,3 +48,13 @@ test("recent pages list only valid saved days for the chosen companion", () => {
   storage.setItem(storageKey("2026-12-17", "juniper"), "broken");
   assert.deepEqual(savedDates(storage, "juniper"), ["2026-12-16", "2026-12-14"]);
 });
+
+test("day feeling is validated while older saved pages remain readable", () => {
+  const day = createDay("2026-12-14", "fig");
+  day.feeling = "calm";
+  assert.equal(parseDay(JSON.stringify(day), day.date, "fig")?.feeling, "calm");
+  const old = { ...day };
+  delete old.feeling;
+  assert.equal(parseDay(JSON.stringify(old), day.date, "fig")?.feeling, null);
+  assert.equal(parseDay(JSON.stringify({ ...day, feeling: "unknown" }), day.date, "fig"), null);
+});
