@@ -17,8 +17,9 @@ Fieldnote is a private, browser-based care notebook for building a calm daily rh
 - Plan meal, movement, play, rest and grooming moments for either companion.
 - Find an open time near a preferred hour; prevent overlaps and out-of-range schedules.
 - Edit, move, complete and remove moments with clear validation feedback.
-- Move between dated pages, keep a private notebook and revisit recent saved days.
-- Copy a rhythm into tomorrow without carrying completed marks or private notes.
+- Move between dated pages and explore a seven-day strip that counts only saved care records.
+- Keep a private notebook, record a day feeling and revisit recent saved pages.
+- Copy a rhythm into tomorrow without carrying completed marks, a day feeling or private notes.
 - Download a day as JSON, restore a matching file or return to its example plan.
 - Use the complete experience by keyboard or touch at desktop and phone widths, with reduced-motion support.
 
