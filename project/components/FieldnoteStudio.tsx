@@ -275,6 +275,7 @@ function MomentEditor({ moment, onClose, onSave, onRemove }: { moment: CareMomen
   const [duration, setDuration] = useState(moment.duration);
   const [note, setNote] = useState(moment.note);
   const [error, setError] = useState("");
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   function save(event: React.FormEvent<HTMLFormElement>) {
@@ -283,5 +284,5 @@ function MomentEditor({ moment, onClose, onSave, onRemove }: { moment: CareMomen
     if (reason) setError(reason);
     else ref.current?.close();
   }
-  return <dialog ref={ref} className="editor-dialog" aria-labelledby="editor-title" onClose={onClose} onClick={(event) => { if (event.target === ref.current) ref.current.close(); }}><form onSubmit={save}><span className="eyebrow">EDIT CARE MOMENT</span><h3 id="editor-title">Make it yours.</h3><label>Moment name<input required value={title} maxLength={80} onChange={(event) => { setTitle(event.target.value); setError(""); }} /></label><label>Minutes<input required type="number" min={15} max={180} value={duration} onChange={(event) => { setDuration(Number(event.target.value)); setError(""); }} /></label><label>Note<textarea value={note} maxLength={500} onChange={(event) => { setNote(event.target.value); setError(""); }} /></label>{error && <p className="editor-error" role="alert">{error}</p>}<div className="editor-actions"><button type="button" onClick={onRemove}>Remove</button><button type="button" onClick={() => ref.current?.close()}>Cancel</button><button type="submit">Save moment</button></div></form></dialog>;
+  return <dialog ref={ref} className="editor-dialog" aria-labelledby="editor-title" onClose={onClose} onClick={(event) => { if (event.target === ref.current) ref.current.close(); }}><form onSubmit={save}><span className="eyebrow">EDIT CARE MOMENT</span><h3 id="editor-title">Make it yours.</h3><label>Moment name<input required value={title} maxLength={80} onChange={(event) => { setTitle(event.target.value); setError(""); }} /></label><label>Minutes<input required type="number" min={15} max={180} value={duration} onChange={(event) => { setDuration(Number(event.target.value)); setError(""); }} /></label><label>Note<textarea value={note} maxLength={500} onChange={(event) => { setNote(event.target.value); setError(""); }} /></label>{error && <p className="editor-error" role="alert">{error}</p>}{confirmRemove && <p className="editor-error" role="alert">Remove this moment from the day? This cannot be undone.</p>}<div className="editor-actions"><button type="button" onClick={() => confirmRemove ? onRemove() : setConfirmRemove(true)}>{confirmRemove ? "Confirm removal" : "Remove"}</button><button type="button" onClick={() => ref.current?.close()}>Cancel</button><button type="submit">Save moment</button></div></form></dialog>;
 }

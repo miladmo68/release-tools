@@ -116,6 +116,9 @@ async function check(width, height, name) {
     for (let remaining = 5; remaining > 0; remaining--) {
       await page.locator(".moment-card").first().getByRole("button", { name: "Edit", exact: true }).click();
       await page.getByRole("dialog", { name: "Make it yours." }).getByRole("button", { name: "Remove" }).click();
+      assert.equal(await page.locator(".moment-card").count(), remaining);
+      if (name === "mobile") await checkTouchTargets(page, "editor");
+      await page.getByRole("dialog", { name: "Make it yours." }).getByRole("button", { name: "Confirm removal" }).click();
       assert.equal(await page.locator(".moment-card").count(), remaining - 1);
     }
     await page.getByRole("heading", { name: "A clear page." }).waitFor();

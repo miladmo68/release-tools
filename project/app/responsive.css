@@ -9,3 +9,4 @@
 @media(max-width:480px){.feeling-group>div{grid-template-columns:repeat(2,minmax(0,1fr))}.feeling-group button{min-height:52px}}
 @media(max-width:760px){.week-strip{display:block;padding:20px 15px}.week-intro{flex-direction:row;align-items:center;justify-content:space-between;margin-bottom:14px}.week-intro strong{font-size:18px}.week-days{gap:5px}}
 @media(max-width:480px){.week-strip{padding:18px 12px}.week-intro .eyebrow{font-size:8px}.week-days{gap:3px}.week-days button{min-height:64px;padding:4px 0}.week-days strong{font-size:19px}.week-days span,.week-days small{font-size:8px}}
+@media(max-width:760px){.reset-dialog button,.editor-actions button{min-height:44px}.editor-dialog input,.editor-dialog textarea{min-height:44px}}
