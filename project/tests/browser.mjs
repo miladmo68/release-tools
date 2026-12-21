@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 const port = 4173;
-const server = spawn('npm', ['run', 'dev', '--', '--port', String(port)], { stdio: 'ignore' });
+const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', String(port)], { stdio: 'ignore' });
 const base = `http://127.0.0.1:${port}/sonora-listening-studio/`;
 try {
   let ready = false;

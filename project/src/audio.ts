@@ -41,7 +41,7 @@ export class SoundEngine {
     gain.gain.value = 0;
     gain.connect(this.master!);
     if (layer === 'tone') {
-      const base = { warmth: 110, glass: 220, horizon: 146.83 }[voice] ?? 110;
+      const base = { warmth: 110, glass: 220, horizon: 146.83 }[voice as 'warmth' | 'glass' | 'horizon'];
       const waves: OscillatorNode[] = [];
       for (const [offset, level] of [[0, 0.16], [7, 0.05], [-5, 0.05]] as const) {
         const oscillator = context.createOscillator();
