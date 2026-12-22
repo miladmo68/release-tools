@@ -24,6 +24,7 @@ test('JSON repository keeps mixes in newest-first order and removes by id', asyn
 
 test('API validates and round-trips a saved mix without MongoDB', async () => withServer(async base => {
   assert.equal((await fetch(`${base}/api/health`)).status, 200);
+  assert.deepEqual(await fetch(`${base}/api/presets`).then(response => response.json()), []);
   const empty = await fetch(`${base}/api/mixes`).then(response => response.json());
   assert.deepEqual(empty, []);
   const bad = await fetch(`${base}/api/mixes/${sample.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...sample, duration: -1 }) });

@@ -1,37 +1,93 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 const port = 4173;
 const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', String(port)], { stdio: 'ignore' });
 const base = `http://127.0.0.1:${port}/sonora-listening-studio/`;
+const checkWidth = async (page, label) => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `${label} horizontal overflow`);
+
 try {
   let ready = false;
   for (let attempt = 0; attempt < 80; attempt += 1) {
-    try { const response = await fetch(base); if (response.ok) { ready = true; break; } } catch { /* wait for Vite */ }
+    try { if ((await fetch(base)).ok) { ready = true; break; } } catch { /* wait for Vite */ }
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert.ok(ready, 'Vite did not start');
   const browser = await chromium.launch({ headless: true });
   await mkdir('public/screenshots', { recursive: true });
   for (const device of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
-    const page = await browser.newPage({ viewport: { width: device.width, height: device.height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    const page = await browser.newPage({ viewport: { width: device.width, height: device.height }, deviceScaleFactor: 1, reducedMotion: 'reduce', acceptDownloads: true });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
     await page.goto(base);
     await page.getByRole('heading', { name: /find your frequency/i }).waitFor();
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `${device.name} horizontal overflow`);
+    await checkWidth(page, `${device.name} studio`);
+    assert.equal(await page.getByText('READY TO PLAY').count(), 1, 'audio must not autoplay');
+    assert.equal((await page.request.get(`${base}images/studio.webp`)).status(), 200);
+    assert.equal((await page.request.get(`${base}images/console.webp`)).status(), 200);
     await page.screenshot({ path: `public/screenshots/${device.name}.png`, fullPage: true });
+
     await page.getByRole('button', { name: /load first light preset/i }).click();
-    assert.equal(await page.getByRole('heading', { name: 'First Light' }).count(), 1);
+    await page.getByRole('heading', { name: 'First Light' }).waitFor();
+    await page.getByLabel('Tone').count();
+    await page.getByLabel('Level 50%').first().focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#level-tone').inputValue(), '51');
+    await page.locator('#voice-texture').selectOption('tape');
+    assert.equal(await page.locator('#voice-texture').inputValue(), 'tape');
+    await page.locator('#duration').selectOption('5');
     await page.getByRole('button', { name: /start listening/i }).click();
     await page.getByText('SOUND ON').waitFor();
     await page.getByRole('button', { name: /pause sound/i }).click();
-    await page.getByRole('button', { name: /your mixes/i }).click();
+    await page.getByText('READY TO PLAY').waitFor();
+
+    const saveButton = page.getByRole('button', { name: /save this mix/i });
+    await saveButton.click();
+    await page.getByRole('dialog').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.equal(await saveButton.evaluate(node => node === document.activeElement), true, 'dialog focus should return to launcher');
+    await saveButton.click();
+    await page.getByRole('textbox', { name: 'Mix name' }).fill('Blue Hour');
+    await page.getByRole('button', { name: /save to your shelf/i }).click();
+    await page.getByText('Mix saved on this device.').waitFor();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: /export settings/i }).click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), 'blue-hour.json');
+    const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
+    assert.equal(exported.name, 'Blue Hour');
+
+    await page.getByRole('button', { name: 'Your mixes' }).click();
     await page.getByRole('heading', { name: /saved for another day/i }).waitFor();
-    await page.getByRole('button', { name: /the idea/i }).first().click();
+    await checkWidth(page, `${device.name} library`);
+    await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
+    await page.reload();
+    await page.getByRole('button', { name: 'Your mixes' }).click();
+    await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
+    await page.getByRole('button', { name: 'Delete Blue Hour' }).click();
+    await page.getByRole('heading', { name: /nothing on the shelf yet/i }).waitFor();
+    await page.getByRole('button', { name: /open the studio/i }).click();
+
+    const fileChooserPromise = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: /import settings/i }).click();
+    const chooser = await fileChooserPromise;
+    await chooser.setFiles({ name: 'blue-hour.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)) });
+    await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
+    await page.getByRole('button', { name: /reset console/i }).click();
+    await page.getByRole('heading', { name: 'After Hours' }).waitFor();
+    await page.getByRole('button', { name: 'The idea' }).first().click();
     await page.getByRole('heading', { name: /listening is an act of making/i }).waitFor();
+    await checkWidth(page, `${device.name} story`);
+    assert.equal((await page.request.get(`${base}images/piano.webp`)).status(), 200);
+    await page.getByRole('button', { name: /return to the studio/i }).click();
+    await page.getByRole('heading', { name: /find your frequency/i }).waitFor();
+    assert.deepEqual(errors, [], `${device.name} browser errors`);
     await page.close();
   }
   await browser.close();
-  console.log('Desktop and mobile studio, playback, preset and navigation checks passed.');
+  console.log('Desktop and mobile studio, audio, keyboard, save, reload, delete, import, export and navigation checks passed.');
 } finally { server.kill('SIGTERM'); }
