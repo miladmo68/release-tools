@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SoundEngine } from './audio';
 import { defaultMix, layers, presets, type LayerId, type Mix, type SavedMix, type VoiceId } from './catalog';
-import { exportMix, readSaved, saveMix, writeSaved } from './storage';
+import { exportMix, importMix, readSaved, saveMix, writeSaved } from './storage';
 import './style.css';
 
 type Page = 'studio' | 'library' | 'story';
@@ -19,6 +19,7 @@ export default function App() {
   const [draftName, setDraftName] = useState('');
   const engine = useRef<SoundEngine | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const importRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     engine.current = new SoundEngine();
@@ -72,6 +73,12 @@ export default function App() {
     try { const next = saved.filter(item => item.id !== id); writeSaved(next); setSaved(next); setMessage('Mix removed from this device.'); }
     catch { setMessage('This mix could not be removed. Check browser storage and try again.'); }
   };
+  const handleImport = async (file?: File) => {
+    if (!file) return;
+    try { const imported = importMix(await file.text()); loadMix(imported); setMessage(`${imported.name} imported to the console. Save it to keep it here.`); }
+    catch (error) { setMessage(error instanceof Error ? error.message : 'The settings file could not be opened.'); }
+    finally { if (importRef.current) importRef.current.value = ''; }
+  };
   const resetLibrary = () => {
     try { writeSaved([]); setSaved([]); setStorageError(''); setMessage('Saved mixes reset.'); }
     catch { setMessage('Browser storage could not be reset.'); }
@@ -101,7 +108,7 @@ export default function App() {
             <aside className="preset-panel" aria-labelledby="preset-title"><div className="panel-topline"><span>START SOMEWHERE</span><span>01—03</span></div><h3 id="preset-title">Choose a mood</h3><p>Three starting points. Nothing is set in stone.</p><div className="preset-list">{presets.map((preset, index) => <button className={`preset-card ${mix.name === preset.name ? 'selected' : ''}`} type="button" key={preset.name} onClick={() => loadMix(preset)} aria-label={`Load ${preset.name} preset`}><span className="preset-number">0{index + 1}</span><span className="preset-copy"><strong>{preset.name}</strong><small>{preset.description}</small></span><span className="preset-arrow" aria-hidden="true">→</span></button>)}</div><div className="preset-footer">Fictional presets · Original browser-created sound</div></aside>
             <div className="console-panel"><div className="console-head"><div><span className="console-kicker">NOW ON THE CONSOLE</span><h3>{mix.name}</h3></div><span className={`live-indicator ${playing ? 'is-playing' : ''}`}><i/> {playing ? 'SOUND ON' : 'READY TO PLAY'}</span></div><div className="wave-display" aria-hidden="true"><span className="wave-line">{Array.from({ length: 42 }, (_, i) => <i key={i} style={{ height: `${12 + (Math.sin(i * 1.12) + 1) * 20 + (i % 5) * 7}%` }}/>)}</span><span className="wave-caption">THREE LAYERS · ONE MOMENT</span></div><div className="channel-list">{layers.map((layer, index) => <div className="channel" key={layer.id}><div className="channel-identity"><span className="channel-index">0{index + 1}</span><div><h4>{layer.label}</h4><p>{layer.hint}</p></div></div><div className="channel-controls"><label className="voice-label" htmlFor={`voice-${layer.id}`}>Sound</label><select id={`voice-${layer.id}`} value={mix.voices[layer.id]} onChange={event => updateVoice(layer.id, event.target.value as VoiceId)}>{layer.choices.map(choice => <option value={choice.id} key={choice.id}>{choice.label}</option>)}</select><label className="volume-label" htmlFor={`level-${layer.id}`}>Level <span>{mix.levels[layer.id]}%</span></label><input id={`level-${layer.id}`} type="range" min="0" max="100" value={mix.levels[layer.id]} onChange={event => updateLevel(layer.id, Number(event.target.value))} style={{ '--level': `${mix.levels[layer.id]}%` } as React.CSSProperties}/></div></div>)}</div><div className="transport"><div className="timer"><label htmlFor="duration">SESSION LENGTH</label><select id="duration" value={mix.duration} onChange={event => { const duration = Number(event.target.value); setMix(current => ({ ...current, duration })); setRemaining(duration * 60); }}><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="25">25 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></div><span className="time-left" aria-label={`${Math.ceil(remaining / 60)} minutes remaining`}>{mmss(remaining)}</span><button type="button" className="play-button" onClick={() => void togglePlayback()}>{playing ? 'Pause sound' : 'Start listening'} <span aria-hidden="true">{playing ? 'Ⅱ' : '▸'}</span></button></div></div>
           </div>
-          <div className="studio-actions"><button type="button" onClick={() => { setDraftName(mix.name === 'Custom session' ? '' : mix.name); setSaveOpen(true); }}>＋ Save this mix</button><button type="button" onClick={() => { exportMix(mix); setMessage('Mix settings downloaded as JSON.'); }}>↓ Export settings</button><button type="button" onClick={() => loadMix(defaultMix)}>↺ Reset console</button></div>
+          <div className="studio-actions"><button type="button" onClick={() => { setDraftName(mix.name === 'Custom session' ? '' : mix.name); setSaveOpen(true); }}>＋ Save this mix</button><button type="button" onClick={() => { exportMix(mix); setMessage('Mix settings downloaded as JSON.'); }}>↓ Export settings</button><button type="button" onClick={() => importRef.current?.click()}>↑ Import settings</button><input ref={importRef} className="sr-only" type="file" accept=".json,application/json" aria-label="Import Sonora settings file" onChange={event => void handleImport(event.target.files?.[0])}/><button type="button" onClick={() => loadMix(defaultMix)}>↺ Reset console</button></div>
         </section>
       </>}
       {page === 'library' && <section className="subpage" aria-labelledby="library-title"><span className="eyebrow dark">YOUR PRIVATE SHELF / 03</span><h1 id="library-title">Saved for<br/><em>another day.</em></h1><p className="subpage-lead">Your mixes stay in this browser. No account, no upload, no listening history.</p>{storageError && <div className="notice error" role="alert"><p>{storageError}</p><button type="button" onClick={resetLibrary}>Reset saved mixes</button></div>}{!storageError && (saved.length ? <div className="saved-grid">{saved.map((item, index) => <article className="saved-card" key={item.id} style={{ '--card-color': item.color } as React.CSSProperties}><span className="saved-index">MIX / {String(index + 1).padStart(2, '0')}</span><span className="saved-orbit" aria-hidden="true"/><h2>{item.name}</h2><p>{item.description || 'A moment made your own.'}</p><span className="saved-meta">{item.duration} MIN · {new Date(item.createdAt).toLocaleDateString()}</span><div><button type="button" onClick={() => loadMix(item)}>Load mix →</button><button type="button" onClick={() => removeSaved(item.id)} aria-label={`Delete ${item.name}`}>Remove</button></div></article>)}</div> : <div className="empty-shelf"><span aria-hidden="true">◎</span><h2>Nothing on the shelf yet.</h2><p>Find a starting point in the studio, make it yours, and save it here for later.</p><button type="button" onClick={() => setPage('studio')}>Open the studio →</button></div>)}</section>}
