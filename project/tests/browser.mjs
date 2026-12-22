@@ -25,7 +25,9 @@ try {
     await page.getByRole('heading', { name: /find your frequency/i }).waitFor();
     await checkWidth(page, `${device.name} studio`);
     assert.equal(await page.getByText('READY TO PLAY').count(), 1, 'audio must not autoplay');
-    assert.equal((await page.request.get(`${base}images/studio.webp`)).status(), 200);
+    const heroUrl = await page.locator('.hero-image').evaluate(element => getComputedStyle(element).backgroundImage.match(/url\("?([^"\)]+)/)?.[1]);
+    assert.ok(heroUrl, 'hero photograph should have a source');
+    assert.equal((await page.request.get(new URL(heroUrl, base).toString())).status(), 200);
     assert.equal((await page.request.get(`${base}images/console.webp`)).status(), 200);
     await page.screenshot({ path: `public/screenshots/${device.name}.png`, fullPage: true });
 
