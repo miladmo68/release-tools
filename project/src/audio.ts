@@ -16,8 +16,15 @@ export class SoundEngine {
     const context = new AudioContext();
     if (context.state === 'suspended') await context.resume();
     const master = context.createGain();
-    master.gain.value = 0.38;
-    master.connect(context.destination);
+    master.gain.setValueAtTime(0, context.currentTime);
+    master.gain.linearRampToValueAtTime(0.38, context.currentTime + 0.18);
+    const limiter = context.createDynamicsCompressor();
+    limiter.threshold.value = -18;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 3;
+    limiter.attack.value = 0.01;
+    limiter.release.value = 0.25;
+    master.connect(limiter).connect(context.destination);
     this.context = context;
     this.master = master;
     this.voices = null;
@@ -43,14 +50,16 @@ export class SoundEngine {
     if (layer === 'tone') {
       const base = { warmth: 110, glass: 220, horizon: 146.83 }[voice as 'warmth' | 'glass' | 'horizon'];
       const waves: OscillatorNode[] = [];
-      for (const [offset, level] of [[0, 0.16], [7, 0.05], [-5, 0.05]] as const) {
+      for (const [offset, level, pan] of [[0, 0.16, 0], [7, 0.05, -0.42], [-5, 0.05, 0.42]] as const) {
         const oscillator = context.createOscillator();
         const amp = context.createGain();
         oscillator.type = voice === 'glass' ? 'sine' : 'triangle';
         oscillator.frequency.value = base;
         oscillator.detune.value = offset;
         amp.gain.value = level;
-        oscillator.connect(amp).connect(gain);
+        const position = context.createStereoPanner();
+        position.pan.value = pan;
+        oscillator.connect(amp).connect(position).connect(gain);
         oscillator.start();
         waves.push(oscillator);
       }
@@ -94,10 +103,15 @@ export class SoundEngine {
   }
 
   async stop() {
+    const context = this.context;
+    if (context && this.master) {
+      this.master.gain.cancelScheduledValues(context.currentTime);
+      this.master.gain.setTargetAtTime(0, context.currentTime, 0.045);
+      await new Promise(resolve => window.setTimeout(resolve, 160));
+    }
     this.channels.forEach(channel => channel.dispose());
     this.channels.clear();
     this.voices = null;
-    const context = this.context;
     this.context = null;
     this.master = null;
     if (context) await context.close();
