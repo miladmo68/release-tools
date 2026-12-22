@@ -5,9 +5,10 @@ const voices = z.object({ tone: z.enum(['warmth', 'glass', 'horizon']), pulse: z
 const levels = z.object({ tone: z.number().int().min(0).max(100), pulse: z.number().int().min(0).max(100), texture: z.number().int().min(0).max(100) });
 const mixSchema = z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(48), description: z.string().max(160), color: z.string().regex(/^#[0-9A-Fa-f]{6}$/), voices, levels, duration: z.number().int().min(5).max(90), createdAt: z.string().datetime() });
 
-export function createApp(repository) {
+export function createApp(repository, presets = []) {
   const app = express();
   app.use(express.json({ limit: '20kb' }));
+  app.get('/api/presets', (_request, response) => response.json(presets));
   app.get('/api/health', (_request, response) => response.json({ status: 'ok' }));
   app.get('/api/mixes', async (_request, response, next) => { try { response.json(await repository.list()); } catch (error) { next(error); } });
   app.put('/api/mixes/:id', async (request, response, next) => {

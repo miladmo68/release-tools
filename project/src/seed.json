@@ -1,0 +1,7 @@
+{
+  "presets": [
+    { "name": "After Hours", "description": "A warm pocket of sound for work that runs past sunset.", "color": "#C7B9E6", "voices": { "tone": "warmth", "pulse": "drift", "texture": "rain" }, "levels": { "tone": 62, "pulse": 22, "texture": 35 }, "duration": 25 },
+    { "name": "First Light", "description": "Clear space and a steady beginning to the day.", "color": "#FFD0A8", "voices": { "tone": "glass", "pulse": "heartbeat", "texture": "air" }, "levels": { "tone": 50, "pulse": 32, "texture": 28 }, "duration": 15 },
+    { "name": "In Motion", "description": "A gentle current for getting into the flow.", "color": "#A6C6AE", "voices": { "tone": "horizon", "pulse": "current", "texture": "tape" }, "levels": { "tone": 55, "pulse": 42, "texture": 24 }, "duration": 45 }
+  ]
+}
