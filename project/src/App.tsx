@@ -5,6 +5,7 @@ import { exportMix, importMix, readSaved, saveMix, writeSaved } from './storage'
 import './style.css';
 
 type Page = 'studio' | 'library' | 'story';
+const motionBehavior = (): ScrollBehavior => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 const mmss = (seconds: number) => `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 
 export default function App() {
@@ -44,11 +45,11 @@ export default function App() {
     return () => saveLauncher.current?.focus();
   }, [saveOpen]);
 
-  const navigate = (next: Page) => { setPage(next); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const navigate = (next: Page) => { setPage(next); window.scrollTo({ top: 0, behavior: motionBehavior() }); };
   const handleDialogKeys = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') { event.preventDefault(); setSaveOpen(false); return; }
     if (event.key !== 'Tab' || !dialogRef.current) return;
-    const controls = [...dialogRef.current.querySelectorAll<HTMLElement>('button, input:not([disabled])')];
+    const controls = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button, input:not([disabled])'));
     const first = controls[0]; const last = controls[controls.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -58,7 +59,7 @@ export default function App() {
     setRemaining(next.duration * 60);
     setPage('studio');
     setMessage(`${next.name} is on the console.`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: motionBehavior() });
   };
   const updateLevel = (id: LayerId, value: number) => {
     setMix(current => ({ ...current, name: 'Custom session', levels: { ...current.levels, [id]: value } }));
@@ -114,7 +115,7 @@ export default function App() {
     <main id="main">
       {page === 'studio' && <>
         <section className="hero" aria-labelledby="hero-title">
-          <div className="hero-copy"><span className="eyebrow"><span className="eyebrow-line"/> YOUR OWN SOUND, YOUR OWN SPACE</span><h1 id="hero-title">Find your<br/><em>frequency.</em></h1><p>Some moments need a little less noise. Shape a listening space from three simple layers, then let the rest of the world fall away.</p><button type="button" className="text-link" onClick={() => document.getElementById('console')?.scrollIntoView({ behavior: 'smooth' })}>Enter the studio <span aria-hidden="true">↓</span></button></div>
+          <div className="hero-copy"><span className="eyebrow"><span className="eyebrow-line"/> YOUR OWN SOUND, YOUR OWN SPACE</span><h1 id="hero-title">Find your<br/><em>frequency.</em></h1><p>Some moments need a little less noise. Shape a listening space from three simple layers, then let the rest of the world fall away.</p><button type="button" className="text-link" onClick={() => document.getElementById('console')?.scrollIntoView({ behavior: motionBehavior() })}>Enter the studio <span aria-hidden="true">↓</span></button></div>
           <div className="hero-image" role="img" aria-label="Real close-up photograph of a synthesizer keyboard in violet studio light"><span className="image-index">FIG. 01 / THE SPACE BETWEEN NOTES</span></div>
           <div className="hero-vertical" aria-hidden="true">LISTEN DEEPER · STAY A WHILE ·</div>
         </section>
