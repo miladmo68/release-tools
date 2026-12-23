@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const port = 4173;
@@ -15,7 +16,8 @@ try {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert.ok(ready, 'Vite did not start');
-  const browser = await chromium.launch({ headless: true });
+  const systemChromium = ['/usr/bin/chromium', '/usr/bin/google-chrome'].find(existsSync);
+  const browser = await chromium.launch({ headless: true, ...(!existsSync(chromium.executablePath()) && systemChromium ? { executablePath: systemChromium } : {}) });
   await mkdir('public/screenshots', { recursive: true });
   for (const device of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
     const page = await browser.newPage({ viewport: { width: device.width, height: device.height }, deviceScaleFactor: 1, reducedMotion: 'reduce', acceptDownloads: true });
