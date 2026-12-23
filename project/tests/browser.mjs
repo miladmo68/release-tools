@@ -41,9 +41,18 @@ try {
     assert.equal(await page.locator('#level-tone').inputValue(), '51');
     await page.locator('#voice-texture').selectOption('tape');
     assert.equal(await page.locator('#voice-texture').inputValue(), 'tape');
+    await page.locator('#output').fill('45');
+    assert.equal(await page.locator('#output').inputValue(), '45');
+    const solo = page.getByRole('button', { name: 'Solo pulse channel' });
+    await solo.click();
+    assert.equal(await page.getByRole('button', { name: 'Stop soloing pulse channel' }).getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', { name: 'Stop soloing pulse channel' }).click();
+    assert.equal(await solo.getAttribute('aria-pressed'), 'false');
     await page.locator('#duration').selectOption('5');
     await page.getByRole('button', { name: /start listening/i }).click();
     await page.getByText('SOUND ON').waitFor();
+    await page.waitForTimeout(1200);
+    assert.ok(Number(await page.getByRole('progressbar', { name: 'Session elapsed' }).getAttribute('aria-valuenow')) > 0);
     await page.getByRole('button', { name: /pause sound/i }).click();
     await page.getByText('READY TO PLAY').waitFor();
 
@@ -55,6 +64,7 @@ try {
     assert.equal(await saveButton.evaluate(node => node === document.activeElement), true, 'dialog focus should return to launcher');
     await saveButton.click();
     await page.getByRole('textbox', { name: 'Mix name' }).fill('Blue Hour');
+    await page.getByRole('textbox', { name: /a note for later/i }).fill('A quiet moment after work.');
     await page.getByRole('button', { name: /save to your shelf/i }).click();
     await page.getByText('Mix saved on this device.').waitFor();
 
@@ -64,11 +74,13 @@ try {
     assert.equal(download.suggestedFilename(), 'blue-hour.json');
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
     assert.equal(exported.name, 'Blue Hour');
+    assert.equal(exported.description, 'A quiet moment after work.');
 
     await page.getByRole('button', { name: 'Your mixes' }).click();
     await page.getByRole('heading', { name: /saved for another day/i }).waitFor();
     await checkWidth(page, `${device.name} library`);
     await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
+    await page.getByText('A quiet moment after work.').waitFor();
     await page.reload();
     await page.getByRole('button', { name: 'Your mixes' }).click();
     await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
@@ -79,8 +91,9 @@ try {
     const fileChooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: /import settings/i }).click();
     const chooser = await fileChooserPromise;
-    await chooser.setFiles({ name: 'blue-hour.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)) });
+    await chooser.setFiles({ name: 'blue-hour.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...exported, duration: 37 })) });
     await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
+    assert.equal(await page.locator('#duration').inputValue(), '37');
     await page.getByRole('button', { name: /reset console/i }).click();
     await page.getByRole('heading', { name: 'After Hours' }).waitFor();
     await page.getByRole('button', { name: 'The idea' }).first().click();
