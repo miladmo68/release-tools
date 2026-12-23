@@ -8,6 +8,8 @@ export class SoundEngine {
   private master: GainNode | null = null;
   private channels = new Map<LayerId, Channel>();
   private voices: Mix['voices'] | null = null;
+  private output = 70;
+  private solo: LayerId | null = null;
 
   get active() { return Boolean(this.context); }
 
@@ -17,7 +19,7 @@ export class SoundEngine {
     if (context.state === 'suspended') await context.resume();
     const master = context.createGain();
     master.gain.setValueAtTime(0, context.currentTime);
-    master.gain.linearRampToValueAtTime(0.38, context.currentTime + 0.18);
+    master.gain.linearRampToValueAtTime(this.output / 100 * 0.38, context.currentTime + 0.18);
     const limiter = context.createDynamicsCompressor();
     limiter.threshold.value = -18;
     limiter.knee.value = 8;
@@ -37,9 +39,19 @@ export class SoundEngine {
       const previous = this.channels.get(id);
       if (previous && this.voices?.[id] !== mix.voices[id]) { previous.dispose(); this.channels.delete(id); }
       if (!this.channels.has(id)) this.channels.set(id, this.createChannel(id, mix.voices[id]));
-      this.channels.get(id)!.gain.gain.setTargetAtTime(mix.levels[id] / 100, this.context.currentTime, 0.06);
+      this.channels.get(id)!.gain.gain.setTargetAtTime(this.solo && this.solo !== id ? 0 : mix.levels[id] / 100, this.context.currentTime, 0.06);
     }
     this.voices = { ...mix.voices };
+  }
+
+  setOutput(value: number) {
+    this.output = Math.max(0, Math.min(100, value));
+    if (this.context && this.master) this.master.gain.setTargetAtTime(this.output / 100 * 0.38, this.context.currentTime, 0.045);
+  }
+
+  setSolo(id: LayerId | null, mix: Mix) {
+    this.solo = id;
+    this.setMix(mix);
   }
 
   private createChannel(layer: LayerId, voice: VoiceId): Channel {
