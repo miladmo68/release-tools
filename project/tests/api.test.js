@@ -30,6 +30,12 @@ test('API validates and round-trips a saved mix without MongoDB', async () => wi
   assert.deepEqual(await fetch(`${base}/api/presets`).then(response => response.json()), presets);
   const empty = await fetch(`${base}/api/mixes`).then(response => response.json());
   assert.deepEqual(empty, []);
+  const malformed = await fetch(`${base}/api/mixes/${sample.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: '{' });
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(await malformed.json(), { error: 'Please send valid JSON.' });
+  const oversized = await fetch(`${base}/api/mixes/${sample.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: ' '.repeat(21_000) });
+  assert.equal(oversized.status, 413);
+  assert.deepEqual(await oversized.json(), { error: 'The mix is too large.' });
   const bad = await fetch(`${base}/api/mixes/${sample.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...sample, duration: -1 }) });
   assert.equal(bad.status, 400);
   const mismatch = await fetch(`${base}/api/mixes/another-id`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sample) });

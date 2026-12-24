@@ -19,6 +19,11 @@ export function createApp(repository, presets = []) {
     } catch (error) { next(error); }
   });
   app.delete('/api/mixes/:id', async (request, response, next) => { try { response.status((await repository.remove(request.params.id)) ? 204 : 404).end(); } catch (error) { next(error); } });
-  app.use((error, _request, response, _next) => { console.error(error); response.status(500).json({ error: 'The mix could not be loaded. Try again.' }); });
+  app.use((error, _request, response, _next) => {
+    if (error?.status === 400) return response.status(400).json({ error: 'Please send valid JSON.' });
+    if (error?.status === 413) return response.status(413).json({ error: 'The mix is too large.' });
+    console.error(error);
+    return response.status(500).json({ error: 'The mix could not be loaded. Try again.' });
+  });
   return app;
 }
