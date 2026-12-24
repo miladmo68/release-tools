@@ -28,6 +28,7 @@ export default function App() {
   const dialogRef = useRef<HTMLFormElement>(null);
   const saveLauncher = useRef<HTMLButtonElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
+  const navigationPending = useRef(false);
 
   useEffect(() => {
     engine.current = new SoundEngine();
@@ -51,7 +52,18 @@ export default function App() {
     return () => saveLauncher.current?.focus();
   }, [saveOpen]);
 
-  const navigate = (next: Page) => { setPage(next); window.scrollTo({ top: 0, behavior: motionBehavior() }); };
+  useEffect(() => {
+    if (!navigationPending.current) return;
+    navigationPending.current = false;
+    document.querySelector<HTMLElement>('main h1')?.focus();
+  }, [page]);
+
+  const navigate = (next: Page) => {
+    if (next === page) document.querySelector<HTMLElement>('main h1')?.focus();
+    else navigationPending.current = true;
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: motionBehavior() });
+  };
   const handleDialogKeys = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') { event.preventDefault(); setSaveOpen(false); return; }
     if (event.key !== 'Tab' || !dialogRef.current) return;
@@ -65,6 +77,7 @@ export default function App() {
     setSolo(null);
     setRemaining(next.duration * 60);
     if (playing) deadline.current = Date.now() + next.duration * 60_000;
+    if (page !== 'studio') navigationPending.current = true;
     setPage('studio');
     setMessage(`${next.name} is on the console.`);
     window.scrollTo({ top: 0, behavior: motionBehavior() });
@@ -125,7 +138,7 @@ export default function App() {
     <main id="main">
       {page === 'studio' && <>
         <section className="hero" aria-labelledby="hero-title">
-          <div className="hero-copy"><span className="eyebrow"><span className="eyebrow-line"/> YOUR OWN SOUND, YOUR OWN SPACE</span><h1 id="hero-title">Find your<br/><em>frequency.</em></h1><p>Some moments need a little less noise. Shape a listening space from three simple layers, then let the rest of the world fall away.</p><button type="button" className="text-link" onClick={() => document.getElementById('console')?.scrollIntoView({ behavior: motionBehavior() })}>Enter the studio <span aria-hidden="true">↓</span></button></div>
+          <div className="hero-copy"><span className="eyebrow"><span className="eyebrow-line"/> YOUR OWN SOUND, YOUR OWN SPACE</span><h1 id="hero-title" tabIndex={-1}>Find your<br/><em>frequency.</em></h1><p>Some moments need a little less noise. Shape a listening space from three simple layers, then let the rest of the world fall away.</p><button type="button" className="text-link" onClick={() => document.getElementById('console')?.scrollIntoView({ behavior: motionBehavior() })}>Enter the studio <span aria-hidden="true">↓</span></button></div>
           <div className="hero-image" role="img" aria-label="Real close-up photograph of a synthesizer keyboard in violet studio light"><span className="image-index">FIG. 01 / THE SPACE BETWEEN NOTES</span></div>
           <div className="hero-vertical" aria-hidden="true">LISTEN DEEPER · STAY A WHILE ·</div>
         </section>
@@ -140,8 +153,8 @@ export default function App() {
         </section>
         <section className="sound-note" aria-labelledby="sound-note-title"><div className="sound-note-image"><img src="/sonora-listening-studio/images/console.webp" alt="Real close-up photograph of the faders on a recording console" loading="lazy"/><span>FIG. 02 / A GESTURE OF SOUND</span></div><div className="sound-note-copy"><span className="eyebrow">LESS NOISE, MORE ROOM / 03</span><h2 id="sound-note-title">Tune the room.<br/><em>Keep the feeling.</em></h2><p>Every adjustment changes what you hear. Keep a mix for later or take its settings with you. No account is required.</p><button type="button" onClick={() => navigate('library')}>Explore your shelf →</button></div></section>
       </>}
-      {page === 'library' && <section className="subpage" aria-labelledby="library-title"><span className="eyebrow dark">YOUR PRIVATE SHELF / 03</span><h1 id="library-title">Saved for<br/><em>another day.</em></h1><p className="subpage-lead">Your mixes stay in this browser. No account, no upload, no listening history.</p>{storageError && <div className="notice error" role="alert"><p>{storageError}</p><button type="button" onClick={resetLibrary}>Reset saved mixes</button></div>}{!storageError && (saved.length ? <div className="saved-grid">{saved.map((item, index) => <article className="saved-card" key={item.id} style={{ '--card-color': item.color } as React.CSSProperties}><span className="saved-index">MIX / {String(index + 1).padStart(2, '0')}</span><span className="saved-orbit" aria-hidden="true"/><h2>{item.name}</h2><p>{item.description || 'A moment made your own.'}</p><span className="saved-meta">{item.duration} MIN · {new Date(item.createdAt).toLocaleDateString()}</span><div><button type="button" onClick={() => loadMix(item)}>Load mix →</button><button type="button" onClick={() => removeSaved(item.id)} aria-label={`Delete ${item.name}`}>Remove</button></div></article>)}</div> : <div className="empty-shelf"><span aria-hidden="true">◎</span><h2>Nothing on the shelf yet.</h2><p>Find a starting point in the studio, make it yours, and save it here for later.</p><button type="button" onClick={() => navigate('studio')}>Open the studio →</button></div>)}</section>}
-      {page === 'story' && <section className="subpage story-page" aria-labelledby="story-title"><span className="eyebrow dark">THE IDEA / 04</span><h1 id="story-title">Listening is<br/><em>an act of making.</em></h1><p className="subpage-lead">Sonora is a quiet instrument for shaping the atmosphere around you. Begin with a mood, then adjust the tone, pulse and texture until the room feels right.</p><div className="story-photo"><img src="/sonora-listening-studio/images/piano.webp" alt="Real photograph of unbranded piano keys in low light" loading="lazy"/><span>FIG. 03 / SPACE FOR THE NEXT NOTE</span></div><div className="story-grid"><article><span>01 / SOUND</span><h2>Created as you listen.</h2><p>The three channels are synthesized by your browser. There are no streaming tracks, performers or hidden subscriptions.</p></article><article><span>02 / PRIVACY</span><h2>Yours to keep.</h2><p>Saved mixes live only in this browser. Export a settings file if you want a portable copy.</p></article><article><span>03 / HONESTY</span><h2>A thoughtful demo.</h2><p>Presets and product details are illustrative. There is no real account, payment or service behind this experience.</p></article></div><button className="story-cta" type="button" onClick={() => navigate('studio')}>Return to the studio →</button></section>}
+      {page === 'library' && <section className="subpage" aria-labelledby="library-title"><span className="eyebrow dark">YOUR PRIVATE SHELF / 03</span><h1 id="library-title" tabIndex={-1}>Saved for<br/><em>another day.</em></h1><p className="subpage-lead">Your mixes stay in this browser. No account, no upload, no listening history.</p>{storageError && <div className="notice error" role="alert"><p>{storageError}</p><button type="button" onClick={resetLibrary}>Reset saved mixes</button></div>}{!storageError && (saved.length ? <div className="saved-grid">{saved.map((item, index) => <article className="saved-card" key={item.id} style={{ '--card-color': item.color } as React.CSSProperties}><span className="saved-index">MIX / {String(index + 1).padStart(2, '0')}</span><span className="saved-orbit" aria-hidden="true"/><h2>{item.name}</h2><p>{item.description || 'A moment made your own.'}</p><span className="saved-meta">{item.duration} MIN · {new Date(item.createdAt).toLocaleDateString()}</span><div><button type="button" onClick={() => loadMix(item)}>Load mix →</button><button type="button" onClick={() => removeSaved(item.id)} aria-label={`Delete ${item.name}`}>Remove</button></div></article>)}</div> : <div className="empty-shelf"><span aria-hidden="true">◎</span><h2>Nothing on the shelf yet.</h2><p>Find a starting point in the studio, make it yours, and save it here for later.</p><button type="button" onClick={() => navigate('studio')}>Open the studio →</button></div>)}</section>}
+      {page === 'story' && <section className="subpage story-page" aria-labelledby="story-title"><span className="eyebrow dark">THE IDEA / 04</span><h1 id="story-title" tabIndex={-1}>Listening is<br/><em>an act of making.</em></h1><p className="subpage-lead">Sonora is a quiet instrument for shaping the atmosphere around you. Begin with a mood, then adjust the tone, pulse and texture until the room feels right.</p><div className="story-photo"><img src="/sonora-listening-studio/images/piano.webp" alt="Real photograph of unbranded piano keys in low light" loading="lazy"/><span>FIG. 03 / SPACE FOR THE NEXT NOTE</span></div><div className="story-grid"><article><span>01 / SOUND</span><h2>Created as you listen.</h2><p>The three channels are synthesized by your browser. There are no streaming tracks, performers or hidden subscriptions.</p></article><article><span>02 / PRIVACY</span><h2>Yours to keep.</h2><p>Saved mixes live only in this browser. Export a settings file if you want a portable copy.</p></article><article><span>03 / HONESTY</span><h2>A thoughtful demo.</h2><p>Presets and product details are illustrative. There is no real account, payment or service behind this experience.</p></article></div><button className="story-cta" type="button" onClick={() => navigate('studio')}>Return to the studio →</button></section>}
     </main>
     <footer className="site-footer"><span>SONORA<span className="brand-dot">.</span></span><p>Make space for the moment you are in.</p><button type="button" onClick={() => navigate('story')}>The idea →</button><small>© 2026 Sonora · A fictional listening studio</small></footer>
     {message && <div className="feedback" role="status" aria-live="polite"><span>{message}</span><button type="button" onClick={() => setMessage('')} aria-label="Dismiss message">×</button></div>}

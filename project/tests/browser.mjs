@@ -78,6 +78,7 @@ try {
 
     await page.getByRole('button', { name: 'Your mixes' }).click();
     await page.getByRole('heading', { name: /saved for another day/i }).waitFor();
+    assert.equal(await page.locator('#library-title').evaluate(node => node === document.activeElement), true, 'library heading should receive navigation focus');
     await checkWidth(page, `${device.name} library`);
     await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
     await page.getByText('A quiet moment after work.').waitFor();
@@ -87,6 +88,7 @@ try {
     await page.getByRole('button', { name: 'Delete Blue Hour' }).click();
     await page.getByRole('heading', { name: /nothing on the shelf yet/i }).waitFor();
     await page.getByRole('button', { name: /open the studio/i }).click();
+    assert.equal(await page.locator('#hero-title').evaluate(node => node === document.activeElement), true, 'studio heading should receive navigation focus');
 
     const fileChooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: /import settings/i }).click();
@@ -98,6 +100,7 @@ try {
     await page.getByRole('heading', { name: 'After Hours' }).waitFor();
     await page.getByRole('button', { name: 'The idea' }).first().click();
     await page.getByRole('heading', { name: /listening is an act of making/i }).waitFor();
+    assert.equal(await page.locator('#story-title').evaluate(node => node === document.activeElement), true, 'story heading should receive navigation focus');
     await checkWidth(page, `${device.name} story`);
     assert.equal((await page.request.get(`${base}images/piano.webp`)).status(), 200);
     await page.getByRole('button', { name: /return to the studio/i }).click();
