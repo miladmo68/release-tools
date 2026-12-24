@@ -82,6 +82,12 @@ try {
     await checkWidth(page, `${device.name} library`);
     await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
     await page.getByText('A quiet moment after work.').waitFor();
+    await page.getByRole('searchbox', { name: 'Find a saved mix' }).fill('quiet moment');
+    await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
+    await page.getByRole('searchbox', { name: 'Find a saved mix' }).fill('no such mix');
+    await page.getByRole('heading', { name: 'No mixes match that search.' }).waitFor();
+    await page.getByRole('button', { name: /clear search/i }).click();
+    await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
     await page.reload();
     await page.getByRole('button', { name: 'Your mixes' }).click();
     await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
@@ -109,6 +115,17 @@ try {
     assert.equal((await page.request.get(`${base}images/piano.webp`)).status(), 200);
     await page.getByRole('button', { name: /return to the studio/i }).click();
     await page.getByRole('heading', { name: /find your frequency/i }).waitFor();
+    await page.evaluate(mix => {
+      const fullShelf = Array.from({ length: 30 }, (_, index) => ({ ...mix, id: crypto.randomUUID(), createdAt: new Date().toISOString(), name: `Saved ${index + 1}` }));
+      localStorage.setItem('sonora.saved-mixes.v1', JSON.stringify(fullShelf));
+    }, exported);
+    await page.reload();
+    await page.getByRole('button', { name: /save this mix/i }).click();
+    await page.getByRole('textbox', { name: 'Mix name' }).fill('One too many');
+    await page.getByRole('button', { name: /save to your shelf/i }).click();
+    await page.getByRole('alert').getByText(/shelf is full/i).waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 1);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sonora.saved-mixes.v1')).length), 30);
     assert.deepEqual(errors, [], `${device.name} browser errors`);
     await page.close();
   }
