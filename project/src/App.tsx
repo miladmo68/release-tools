@@ -12,6 +12,7 @@ export default function App() {
   const [page, setPage] = useState<Page>('studio');
   const [mix, setMix] = useState<Mix>(defaultMix);
   const [saved, setSaved] = useState<SavedMix[]>([]);
+  const [lastRemoved, setLastRemoved] = useState<{ item: SavedMix; index: number } | null>(null);
   const [storageError, setStorageError] = useState('');
   const [message, setMessage] = useState('');
   const [playing, setPlaying] = useState(false);
@@ -111,8 +112,27 @@ export default function App() {
     } catch (error) { setSaveError(error instanceof Error ? error.message : 'The mix could not be saved.'); }
   };
   const removeSaved = (id: string) => {
-    try { const next = saved.filter(item => item.id !== id); writeSaved(next); setSaved(next); setMessage('Mix removed from this device.'); }
+    try {
+      const index = saved.findIndex(item => item.id === id);
+      if (index < 0) return;
+      const next = saved.filter(item => item.id !== id);
+      writeSaved(next);
+      setLastRemoved({ item: saved[index], index });
+      setSaved(next);
+      setMessage('Mix removed from this device.');
+    }
     catch { setMessage('This mix could not be removed. Check browser storage and try again.'); }
+  };
+  const undoRemove = () => {
+    if (!lastRemoved) return;
+    try {
+      const next = [...saved];
+      next.splice(lastRemoved.index, 0, lastRemoved.item);
+      writeSaved(next);
+      setSaved(next);
+      setLastRemoved(null);
+      setMessage('Mix restored to your shelf.');
+    } catch { setMessage('This mix could not be restored. Check browser storage and try again.'); }
   };
   const handleImport = async (file?: File) => {
     if (!file) return;
@@ -157,7 +177,7 @@ export default function App() {
       {page === 'story' && <section className="subpage story-page" aria-labelledby="story-title"><span className="eyebrow dark">THE IDEA / 04</span><h1 id="story-title" tabIndex={-1}>Listening is<br/><em>an act of making.</em></h1><p className="subpage-lead">Sonora is a quiet instrument for shaping the atmosphere around you. Begin with a mood, then adjust the tone, pulse and texture until the room feels right.</p><div className="story-photo"><img src="/sonora-listening-studio/images/piano.webp" alt="Real photograph of unbranded piano keys in low light" loading="lazy"/><span>FIG. 03 / SPACE FOR THE NEXT NOTE</span></div><div className="story-grid"><article><span>01 / SOUND</span><h2>Created as you listen.</h2><p>The three channels are synthesized by your browser. There are no streaming tracks, performers or hidden subscriptions.</p></article><article><span>02 / PRIVACY</span><h2>Yours to keep.</h2><p>Saved mixes live only in this browser. Export a settings file if you want a portable copy.</p></article><article><span>03 / HONESTY</span><h2>A thoughtful demo.</h2><p>Presets and product details are illustrative. There is no real account, payment or service behind this experience.</p></article></div><button className="story-cta" type="button" onClick={() => navigate('studio')}>Return to the studio →</button></section>}
     </main>
     <footer className="site-footer"><span>SONORA<span className="brand-dot">.</span></span><p>Make space for the moment you are in.</p><button type="button" onClick={() => navigate('story')}>The idea →</button><small>© 2026 Sonora · A fictional listening studio</small></footer>
-    {message && <div className="feedback" role="status" aria-live="polite"><span>{message}</span><button type="button" onClick={() => setMessage('')} aria-label="Dismiss message">×</button></div>}
+    {message && <div className="feedback" role="status" aria-live="polite"><span>{message}</span>{lastRemoved && message === 'Mix removed from this device.' && <button type="button" onClick={undoRemove}>Undo</button>}<button type="button" onClick={() => setMessage('')} aria-label="Dismiss message">×</button></div>}
     {saveOpen && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSaveOpen(false); }}><form ref={dialogRef} className="save-modal" onSubmit={submitSave} role="dialog" aria-modal="true" aria-labelledby="save-title" onKeyDown={handleDialogKeys}><button type="button" className="modal-close" onClick={() => setSaveOpen(false)} aria-label="Close save dialog">×</button><span className="eyebrow dark">KEEP THE FEELING</span><h2 id="save-title">Name this mix.</h2><p>It will be saved on this device, ready when you return. Your private shelf holds up to 30 mixes.</p><label htmlFor="mix-name">Mix name</label><input ref={nameRef} id="mix-name" maxLength={48} required value={draftName} onChange={event => setDraftName(event.target.value)} placeholder="e.g. A little room to think"/><label htmlFor="mix-note">A note for later <span>(optional)</span></label><textarea id="mix-note" maxLength={160} value={draftNote} onChange={event => setDraftNote(event.target.value)} placeholder="What does this moment feel like?"/>{saveError && <p className="modal-error" role="alert">{saveError}</p>}<div className="modal-actions"><button type="button" onClick={() => setSaveOpen(false)}>Cancel</button><button type="submit">Save to your shelf →</button></div></form></div>}
   </div>;
 }

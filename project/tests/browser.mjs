@@ -87,6 +87,10 @@ try {
     await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
     await page.getByRole('button', { name: 'Delete Blue Hour' }).click();
     await page.getByRole('heading', { name: /nothing on the shelf yet/i }).waitFor();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
+    await page.getByRole('button', { name: 'Delete Blue Hour' }).click();
+    await page.getByRole('heading', { name: /nothing on the shelf yet/i }).waitFor();
     await page.getByRole('button', { name: /open the studio/i }).click();
     assert.equal(await page.locator('#hero-title').evaluate(node => node === document.activeElement), true, 'studio heading should receive navigation focus');
 
