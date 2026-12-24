@@ -23,7 +23,8 @@ export function saveMix(mix: Mix, items: SavedMix[]): SavedMix[] {
   const name = mix.name.trim();
   if (!name) throw new Error('Give this mix a name before saving.');
   if (name.length > 48) throw new Error('Use a name of 48 characters or fewer.');
-  const next = [{ ...mix, name, id: crypto.randomUUID(), createdAt: new Date().toISOString() }, ...items].slice(0, 30);
+  if (items.length >= 30) throw new Error('Your shelf is full. Remove a mix before saving another.');
+  const next = [{ ...mix, name, id: crypto.randomUUID(), createdAt: new Date().toISOString() }, ...items];
   writeSaved(next);
   return next;
 }
