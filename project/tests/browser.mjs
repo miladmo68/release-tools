@@ -103,7 +103,12 @@ try {
     const fileChooserPromise = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: /import settings/i }).click();
     const chooser = await fileChooserPromise;
-    await chooser.setFiles({ name: 'blue-hour.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...exported, duration: 37 })) });
+    await chooser.setFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+    await page.getByRole('status').getByText(/valid Sonora JSON settings file/i).waitFor();
+    const validChooserPromise = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: /import settings/i }).click();
+    const validChooser = await validChooserPromise;
+    await validChooser.setFiles({ name: 'blue-hour.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...exported, duration: 37 })) });
     await page.getByRole('heading', { name: 'Blue Hour' }).waitFor();
     assert.equal(await page.locator('#duration').inputValue(), '37');
     await page.getByRole('button', { name: /reset console/i }).click();
@@ -126,6 +131,13 @@ try {
     await page.getByRole('alert').getByText(/shelf is full/i).waitFor();
     assert.equal(await page.getByRole('dialog').count(), 1);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sonora.saved-mixes.v1')).length), 30);
+    await page.getByRole('button', { name: 'Close save dialog' }).click();
+    await page.evaluate(() => localStorage.setItem('sonora.saved-mixes.v1', '{'));
+    await page.reload();
+    await page.getByRole('button', { name: 'Your mixes' }).click();
+    await page.getByRole('alert').getByText(/could not be read/i).waitFor();
+    await page.getByRole('button', { name: 'Reset saved mixes' }).click();
+    await page.getByRole('heading', { name: /nothing on the shelf yet/i }).waitFor();
     assert.deepEqual(errors, [], `${device.name} browser errors`);
     await page.close();
   }

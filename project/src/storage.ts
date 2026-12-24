@@ -10,7 +10,10 @@ const savedSchema = z.array(mixSchema.extend({ id: z.string(), createdAt: z.stri
 export function readSaved(): SavedMix[] {
   const raw = window.localStorage.getItem(key);
   if (!raw) return [];
-  const result = savedSchema.safeParse(JSON.parse(raw));
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); }
+  catch { throw new Error('Your saved mixes could not be read. You can reset them from the library.'); }
+  const result = savedSchema.safeParse(parsed);
   if (!result.success) throw new Error('Your saved mixes could not be read. You can reset them from the library.');
   return result.data as SavedMix[];
 }
